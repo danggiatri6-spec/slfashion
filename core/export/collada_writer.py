@@ -388,6 +388,30 @@ def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices
     Callers may still supply calibrated matrices from a real avatar DAE.
     """
     meshes, skins = tuple(meshes), tuple(skins)
+    # Resolve bind transforms before writing controllers: identity inverse-bind
+    # fallbacks are invalid for a translated or rotated avatar skeleton.
+    from dataclasses import replace
+    from core.skeleton.transforms import profile_inverse_bind_matrices, profile_joint_local_matrices
+    used_for_bind = {name for skin in skins for name in skin.joints}
+    if joint_local_matrices is None:
+        if up_axis != "Z_UP":
+            raise ValueError(
+                "profile-derived SL joint matrices require up_axis='Z_UP'; "
+                "supply calibrated matrices for other COLLADA axes"
+            )
+        joint_local_matrices = profile_joint_local_matrices(profile, used_for_bind)
+    normalized_skins = []
+    for skin in skins:
+        if skin.inverse_bind_matrices:
+            normalized_skins.append(skin)
+        else:
+            normalized_skins.append(replace(
+                skin,
+                inverse_bind_matrices=profile_inverse_bind_matrices(
+                    profile, skin.joints, joint_local_matrices
+                ),
+            ))
+    skins = tuple(normalized_skins)
     if max_bones is not None and max_bones < 1:
         raise ValueError("max_bones must be positive when supplied")
     limit = profile.max_bones_per_mesh if max_bones is None else max_bones

@@ -142,3 +142,26 @@ def test_skinned_scene_rejects_non_z_up_profile_derived_matrices():
     with pytest.raises(ValueError, match="up_axis='Z_UP'"):
         serialize_collada_skinned_scene(
             [_mesh()], [skin], profile, up_axis="Y_UP")
+
+
+def test_scene_writer_generates_inverse_bind_matrices_from_profile(tmp_path):
+    from core.export.collada_writer import serialize_collada_skinned_scene
+    from core.export.collada_skin import parse_collada_skins
+    profile = SkeletonProfile(
+        profile_id="test", version="1", label="test",
+        bones=(
+            Bone("mPelvis", position=(0., 0., 1.), rotation=(0., 0., 0.),
+                 scale=(1., 1., 1.)),
+            Bone("mTorso", parent="mPelvis", position=(0., 0., 0.5),
+                 rotation=(0., 0., 0.), scale=(1., 1., 1.)),
+        ), max_bones_per_mesh=110)
+    skin = ColladaSkin(
+        "body-skin", "body", ("mPelvis", "mTorso"),
+        ({"mPelvis": 1.}, {"mPelvis": 1.}, {"mTorso": 1.}),
+        None)
+    path = tmp_path / "auto-inverse-bind.dae"
+    path.write_text(serialize_collada_skinned_scene([_mesh()], [skin], profile),
+                   encoding="utf-8")
+    parsed = parse_collada_skins(path, profile)[0]
+    assert parsed.inverse_bind_matrices[0][11] == -1.
+    assert parsed.inverse_bind_matrices[1][11] == -1.5

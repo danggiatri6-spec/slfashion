@@ -48,3 +48,40 @@ def test_profile_matrix_builder_rejects_incomplete_transform_data():
 def test_profile_matrix_builder_rejects_unknown_joint():
     with pytest.raises(ValueError, match="unknown profile joints"):
         profile_joint_local_matrices(_profile(Bone("root")), {"missing"})
+
+
+def test_profile_world_matrices_compose_parent_before_child():
+    from core.skeleton.transforms import profile_joint_world_matrices
+    profile = _profile(
+        Bone("root", position=(1., 0., 0.), rotation=(0., 0., 0.),
+             scale=(1., 1., 1.)),
+        Bone("child", parent="root", position=(0., 2., 0.),
+             rotation=(0., 0., 0.), scale=(1., 1., 1.)),
+    )
+    world = profile_joint_world_matrices(profile, {"child"})
+    assert world["child"][3] == pytest.approx(1.)
+    assert world["child"][7] == pytest.approx(2.)
+
+
+def test_inverse_bind_matrices_are_inverse_world_bind_in_joint_order():
+    from core.skeleton.transforms import profile_inverse_bind_matrices
+    profile = _profile(
+        Bone("root", position=(1., 0., 0.), rotation=(0., 0., 0.),
+             scale=(1., 1., 1.)),
+        Bone("child", parent="root", position=(0., 2., 0.),
+             rotation=(0., 0., 0.), scale=(1., 1., 1.)),
+    )
+    inverse_root, inverse_child = profile_inverse_bind_matrices(
+        profile, ("root", "child"))
+    assert inverse_root[3] == pytest.approx(-1.)
+    assert inverse_child[3] == pytest.approx(-1.)
+    assert inverse_child[7] == pytest.approx(-2.)
+
+
+def test_inverse_bind_rejects_singular_joint_transform():
+    from core.skeleton.transforms import profile_inverse_bind_matrices
+    profile = _profile(Bone(
+        "root", position=(0., 0., 0.), rotation=(0., 0., 0.),
+        scale=(1., 0., 1.)))
+    with pytest.raises(ValueError, match="singular"):
+        profile_inverse_bind_matrices(profile, ("root",))

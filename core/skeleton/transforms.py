@@ -103,3 +103,86 @@ def profile_joint_local_matrices(
 
     return {name: joint_local_matrix_from_bone(bones[name])
             for name in sorted(included)}
+
+
+def _inverse4(matrix: tuple[float, ...]) -> tuple[float, ...]:
+    """Invert a finite 4x4 matrix using pivoted Gauss-Jordan elimination."""
+    if len(matrix) != 16 or not all(isfinite(float(v)) for v in matrix):
+        raise ValueError("matrix must contain 16 finite values")
+    rows = [
+        [float(matrix[r * 4 + c]) for c in range(4)] +
+        [1.0 if r == c else 0.0 for c in range(4)]
+        for r in range(4)
+    ]
+    for column in range(4):
+        pivot = max(range(column, 4), key=lambda row: abs(rows[row][column]))
+        if abs(rows[pivot][column]) <= 1e-12:
+            raise ValueError("joint world bind matrix is singular and cannot be inverted")
+        rows[column], rows[pivot] = rows[pivot], rows[column]
+        divisor = rows[column][column]
+        rows[column] = [value / divisor for value in rows[column]]
+        for row in range(4):
+            if row == column:
+                continue
+            factor = rows[row][column]
+            rows[row] = [
+                rows[row][index] - factor * rows[column][index]
+                for index in range(8)
+            ]
+    return tuple(rows[r][c + 4] for r in range(4) for c in range(4))
+
+
+def profile_joint_world_matrices(
+    profile: SkeletonProfile, joint_names=None, local_matrices=None
+) -> dict[str, tuple[float, ...]]:
+    """Compose parent-to-child world bind matrices for requested joints."""
+    bones = {bone.name: bone for bone in profile.bones}
+    if len(bones) != len(profile.bones):
+        raise ValueError("skeleton profile contains duplicate bone names")
+    requested = set(joint_names) if joint_names is not None else set(bones)
+    unknown = requested - set(bones)
+    if unknown:
+        raise ValueError(f"unknown profile joints: {sorted(unknown)}")
+    included = set()
+    for name in requested:
+        current = name
+        while current is not None:
+            if current not in bones:
+                raise ValueError(f"{name}: unknown ancestor joint {current}")
+            included.add(current)
+            current = bones[current].parent
+    local = local_matrices or profile_joint_local_matrices(profile, requested)
+    missing = included - set(local)
+    if missing:
+        raise ValueError(f"missing local matrices for joints/ancestors: {sorted(missing)}")
+    world = {}
+    pending = set(included)
+    while pending:
+        progressed = False
+        for name in sorted(tuple(pending)):
+            parent = bones[name].parent
+            if parent is not None and parent in included and parent not in world:
+                continue
+            local_matrix = tuple(float(v) for v in local[name])
+            _inverse4(local_matrix)  # Validate invertibility before composing.
+            world[name] = (
+                _mul4(world[parent], local_matrix)
+                if parent is not None and parent in included
+                else local_matrix
+            )
+            pending.remove(name)
+            progressed = True
+        if not progressed:
+            raise ValueError("skeleton hierarchy contains a parent cycle")
+    return {name: world[name] for name in sorted(requested)}
+
+
+def profile_inverse_bind_matrices(
+    profile: SkeletonProfile, joint_names, local_matrices=None
+) -> tuple[tuple[float, ...], ...]:
+    """Return inverse world bind matrices in the exact requested joint order."""
+    names = tuple(joint_names)
+    if len(names) != len(set(names)):
+        raise ValueError("joint names for inverse bind matrices must be unique")
+    worlds = profile_joint_world_matrices(profile, names, local_matrices)
+    return tuple(_inverse4(worlds[name]) for name in names)
