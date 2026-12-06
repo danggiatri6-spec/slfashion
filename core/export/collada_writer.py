@@ -136,3 +136,149 @@ def write_collada_geometry(path: str | Path, meshes, *, unit_meter=1.0,
     target.write_text(serialize_collada_geometry(
         meshes, unit_meter=unit_meter, up_axis=up_axis), encoding="utf-8")
     return target
+
+
+def _matrix_to_collada_values(matrix):
+    if len(matrix) != 16 or not all(isfinite(float(v)) for v in matrix):
+        raise ValueError("skin matrices must contain 16 finite values")
+    # Internal matrices are row-major; COLLADA matrix text is column-major.
+    return tuple(float(matrix[r + 4 * c]) for c in range(4) for r in range(4))
+
+
+def _append_skin_controller(root, skin, position_count):
+    from math import isfinite
+
+    if not skin.controller_id or not skin.source_geometry_id:
+        raise ValueError("controller_id and source_geometry_id must not be empty")
+    if not skin.joints or len(set(skin.joints)) != len(skin.joints):
+        raise ValueError("skin joints must be non-empty and unique")
+    if len(skin.vertices) != position_count:
+        raise ValueError("skin vertex weight count must match geometry POSITION count")
+    if skin.inverse_bind_matrices and len(skin.inverse_bind_matrices) != len(skin.joints):
+        raise ValueError("inverse bind matrix count must match joint count")
+
+    library = next((e for e in root if e.tag == _tag("library_controllers")), None)
+    if library is None:
+        library = ET.Element(_tag("library_controllers"))
+        scene_index = next((i for i, e in enumerate(root) if e.tag == _tag("scene")), len(root))
+        root.insert(scene_index, library)
+    if any(e.get("id") == skin.controller_id for e in library):
+        raise ValueError(f"Duplicate controller id {skin.controller_id!r}")
+
+    controller = ET.SubElement(library, _tag("controller"), {
+        "id": skin.controller_id, "name": skin.controller_id})
+    node = ET.SubElement(controller, _tag("skin"), {
+        "source": "#" + skin.source_geometry_id})
+    bind = skin.bind_shape_matrix or (
+        1., 0., 0., 0., 0., 1., 0., 0.,
+        0., 0., 1., 0., 0., 0., 0., 1.)
+    ET.SubElement(node, _tag("bind_shape_matrix")).text = _numbers(
+        _matrix_to_collada_values(bind))
+
+    joint_source_id = skin.controller_id + "-joints"
+    joint_source = ET.SubElement(node, _tag("source"), {"id": joint_source_id})
+    names = ET.SubElement(joint_source, _tag("Name_array"), {
+        "id": joint_source_id + "-array", "count": str(len(skin.joints))})
+    names.text = " ".join(skin.joints)
+    common = ET.SubElement(joint_source, _tag("technique_common"))
+    accessor = ET.SubElement(common, _tag("accessor"), {
+        "source": "#" + joint_source_id + "-array",
+        "count": str(len(skin.joints)), "stride": "1"})
+    ET.SubElement(accessor, _tag("param"), {"name": "JOINT", "type": "Name"})
+
+    matrix_source_id = skin.controller_id + "-bindposes"
+    matrices = skin.inverse_bind_matrices or tuple(
+        (1., 0., 0., 0., 0., 1., 0., 0.,
+         0., 0., 1., 0., 0., 0., 0., 1.)
+        for _ in skin.joints)
+    matrix_source = ET.SubElement(node, _tag("source"), {"id": matrix_source_id})
+    flat_matrices = [v for matrix in matrices for v in _matrix_to_collada_values(matrix)]
+    matrix_array = ET.SubElement(matrix_source, _tag("float_array"), {
+        "id": matrix_source_id + "-array", "count": str(len(flat_matrices))})
+    matrix_array.text = _numbers(flat_matrices)
+    matrix_common = ET.SubElement(matrix_source, _tag("technique_common"))
+    matrix_accessor = ET.SubElement(matrix_common, _tag("accessor"), {
+        "source": "#" + matrix_source_id + "-array",
+        "count": str(len(matrices)), "stride": "16"})
+    ET.SubElement(matrix_accessor, _tag("param"), {"name": "TRANSFORM", "type": "float4x4"})
+
+    weight_values = []
+    weight_lookup = {}
+    packed_vcount, packed_v = [], []
+    joint_index = {name: index for index, name in enumerate(skin.joints)}
+    for vertex_index, influences in enumerate(skin.vertices):
+        if not hasattr(influences, "items"):
+            raise ValueError(f"vertex {vertex_index} weights must be a mapping")
+        ordered = sorted(influences.items(), key=lambda item: joint_index.get(item[0], len(joint_index)))
+        if influences and sum(float(value) for _, value in ordered) <= 0:
+            raise ValueError(f"vertex {vertex_index} has no positive total weight")
+        packed_vcount.append(len(ordered))
+        for joint_name, raw_weight in ordered:
+            if joint_name not in joint_index:
+                raise ValueError(f"vertex {vertex_index} references undeclared joint {joint_name!r}")
+            weight = float(raw_weight)
+            if not isfinite(weight) or weight < 0:
+                raise ValueError(f"vertex {vertex_index} has invalid weight for {joint_name!r}")
+            if weight not in weight_lookup:
+                weight_lookup[weight] = len(weight_values)
+                weight_values.append(weight)
+            packed_v.extend((joint_index[joint_name], weight_lookup[weight]))
+
+    weight_source_id = skin.controller_id + "-weights"
+    weight_source = ET.SubElement(node, _tag("source"), {"id": weight_source_id})
+    weight_array = ET.SubElement(weight_source, _tag("float_array"), {
+        "id": weight_source_id + "-array", "count": str(len(weight_values))})
+    weight_array.text = _numbers(weight_values)
+    weight_common = ET.SubElement(weight_source, _tag("technique_common"))
+    weight_accessor = ET.SubElement(weight_common, _tag("accessor"), {
+        "source": "#" + weight_source_id + "-array",
+        "count": str(len(weight_values)), "stride": "1"})
+    ET.SubElement(weight_accessor, _tag("param"), {"name": "WEIGHT", "type": "float"})
+
+    joints_node = ET.SubElement(node, _tag("joints"))
+    ET.SubElement(joints_node, _tag("input"), {
+        "semantic": "JOINT", "source": "#" + joint_source_id})
+    ET.SubElement(joints_node, _tag("input"), {
+        "semantic": "INV_BIND_MATRIX", "source": "#" + matrix_source_id})
+    vertex_weights = ET.SubElement(node, _tag("vertex_weights"), {
+        "count": str(position_count)})
+    ET.SubElement(vertex_weights, _tag("input"), {
+        "semantic": "JOINT", "source": "#" + joint_source_id, "offset": "0"})
+    ET.SubElement(vertex_weights, _tag("input"), {
+        "semantic": "WEIGHT", "source": "#" + weight_source_id, "offset": "1"})
+    ET.SubElement(vertex_weights, _tag("vcount")).text = " ".join(map(str, packed_vcount))
+    ET.SubElement(vertex_weights, _tag("v")).text = " ".join(map(str, packed_v))
+
+
+def serialize_collada_skinned_geometry(meshes, skins, *, unit_meter=1.0,
+                                       up_axis="Z_UP") -> str:
+    """Serialize geometry plus COLLADA skin controllers.
+
+    This writes controller libraries and their joint/weight tables. It does
+    not claim to create a complete visual-scene skeleton or SL Viewer package.
+    """
+    meshes = tuple(meshes)
+    skins = tuple(skins)
+    xml = serialize_collada_geometry(meshes, unit_meter=unit_meter, up_axis=up_axis)
+    root = ET.fromstring(xml)
+    mesh_ids = {mesh.geometry_id: mesh for mesh in meshes}
+    seen = set()
+    for skin in skins:
+        if skin.controller_id in seen:
+            raise ValueError(f"Duplicate controller id {skin.controller_id!r}")
+        seen.add(skin.controller_id)
+        mesh = mesh_ids.get(skin.source_geometry_id)
+        if mesh is None:
+            raise ValueError(f"Controller {skin.controller_id} references missing geometry {skin.source_geometry_id}")
+        _append_skin_controller(root, skin, len(mesh.positions))
+    return ET.tostring(root, encoding="unicode", xml_declaration=True)
+
+
+def write_collada_skinned_geometry(path: str | Path, meshes, skins, *,
+                                   unit_meter=1.0, up_axis="Z_UP") -> Path:
+    """Write geometry and skin-controller libraries without a visual scene."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(serialize_collada_skinned_geometry(
+        meshes, skins, unit_meter=unit_meter, up_axis=up_axis), encoding="utf-8")
+    return target
