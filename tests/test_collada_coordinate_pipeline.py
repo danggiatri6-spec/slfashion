@@ -15,8 +15,8 @@ def _mesh():
 def test_mesh_exposes_sl_positions_without_mutating_source_data():
     mesh = _mesh()
     assert mesh.positions == ((1.0, 2.0, 3.0),)
-    assert mesh.sl_positions == pytest.approx(((0.01, -0.03, 0.02),))
-    assert mesh.sl_render_positions == pytest.approx(((0.01, -0.03, 0.02),))
+    assert mesh.sl_positions[0] == pytest.approx((0.01, -0.03, 0.02))
+    assert mesh.sl_render_positions[0] == pytest.approx((0.01, -0.03, 0.02))
 
 
 def test_skin_conversion_converts_bind_shape_and_inverse_bind_matrices():
