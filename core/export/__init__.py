@@ -2,13 +2,13 @@ from .collada_geometry import (
     ColladaGeometryCount, GeometryLimitIssue, parse_collada_geometry_vertex_counts,
     validate_lod_vertex_counts,
 )
-from .collada_skin import ColladaSkin, parse_collada_skins, validate_skin_geometry_links
+from .collada_skin import ColladaSkin, parse_collada_skins, validate_skin_geometry_links, collada_skin_to_sl
 from .collada_mesh import ColladaMesh, parse_collada_meshes
 from core.rigging.skinning import SkinningError, identity_matrix, multiply_matrix, skin_vertices, transform_point
 
 __all__ = [
     "ColladaGeometryCount", "GeometryLimitIssue", "parse_collada_geometry_vertex_counts",
-    "validate_lod_vertex_counts", "ColladaSkin", "parse_collada_skins", "validate_skin_geometry_links", "ColladaMesh", "parse_collada_meshes",
+    "validate_lod_vertex_counts", "ColladaSkin", "parse_collada_skins", "validate_skin_geometry_links", "collada_skin_to_sl", "ColladaMesh", "parse_collada_meshes",
     "collada_position_to_sl", "collada_matrix_to_sl", "SkinningError", "identity_matrix", "multiply_matrix", "skin_vertices", "transform_point",
 ]
 

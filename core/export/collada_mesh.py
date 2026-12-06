@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
 from core.xml_safe import parse_xml_file
+from .collada_coordinates import collada_position_to_sl
 
 @dataclass(frozen=True)
 class ColladaMesh:
@@ -18,6 +19,18 @@ class ColladaMesh:
     render_texcoords: tuple[tuple[int, tuple[tuple[float, ...] | None, ...]], ...]
     unit_meter: float
     up_axis: str
+
+    @property
+    def sl_positions(self) -> tuple[tuple[float, float, float], ...]:
+        """Positions converted to SL Z-up metres; source positions stay unchanged."""
+        return tuple(collada_position_to_sl(p, unit_meter=self.unit_meter, up_axis=self.up_axis)
+                     for p in self.positions)
+
+    @property
+    def sl_render_positions(self) -> tuple[tuple[float, float, float], ...]:
+        """Render-vertex positions converted to SL Z-up metres."""
+        return tuple(collada_position_to_sl(p, unit_meter=self.unit_meter, up_axis=self.up_axis)
+                     for p in self.render_positions)
 
 def _local(tag): return tag.rsplit("}",1)[-1]
 def _children(node,name): return [e for e in node if _local(e.tag)==name]

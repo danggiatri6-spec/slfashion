@@ -5,7 +5,7 @@ serializes matrix elements row-by-row for readability while defining column
 matrices; conversion at this boundary is intentional.
 """
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import isfinite
 from pathlib import Path
 from typing import Mapping
@@ -13,6 +13,7 @@ from typing import Mapping
 from core.xml_safe import parse_xml_file
 from core.rigging.weights import WeightIssue, validate_mesh_weights
 from core.skeleton.models import SkeletonProfile
+from .collada_coordinates import collada_matrix_to_sl
 
 IDENTITY_MATRIX = (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
                    0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)
@@ -170,3 +171,21 @@ def validate_skin_geometry_links(meshes, skins):
         if len(skin.vertices)!=len(mesh.positions):
             raise ValueError(f"Controller {skin.controller_id} weighted vertex count does not match geometry {mesh.geometry_id}")
     return True
+
+
+def collada_skin_to_sl(skin: ColladaSkin, *, unit_meter: float = 1.0,
+                       up_axis: str = "Y_UP") -> ColladaSkin:
+    """Return a copy with bind matrices expressed in SL Z-up metre space.
+
+    Joint names and weights are invariant under coordinate conversion. The
+    caller must convert the corresponding skeleton joint transforms with the
+    same basis/unit conversion before evaluating skinning.
+    """
+    bind_shape = (collada_matrix_to_sl(skin.bind_shape_matrix, unit_meter=unit_meter,
+                                       up_axis=up_axis)
+                  if skin.bind_shape_matrix is not None else None)
+    inverse_bind = tuple(collada_matrix_to_sl(matrix, unit_meter=unit_meter,
+                                               up_axis=up_axis)
+                         for matrix in skin.inverse_bind_matrices)
+    return replace(skin, bind_shape_matrix=bind_shape,
+                   inverse_bind_matrices=inverse_bind)
