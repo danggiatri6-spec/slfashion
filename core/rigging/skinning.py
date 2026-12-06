@@ -94,3 +94,37 @@ def skin_vertices(
         final_matrix = multiply_matrix(tuple(blended), bind_shape)
         output.append(transform_point(final_matrix, point))
     return tuple(output)
+
+def validate_bind_pose(
+    vertices: Sequence[Vector3],
+    weights: Sequence[Mapping[str, float]],
+    joint_global_matrices: Mapping[str, Matrix4],
+    inverse_bind_matrices: Mapping[str, Matrix4],
+    *,
+    bind_shape_matrix: Matrix4 | None = None,
+    tolerance: float = 1e-5,
+) -> float:
+    """Validate that LBS reproduces the bind-space mesh within tolerance.
+
+    The expected result includes bind_shape_matrix, because COLLADA applies
+    that transform before joint deformation. Returns the maximum vertex error.
+    """
+    if not isfinite(float(tolerance)) or tolerance < 0:
+        raise SkinningError("tolerance must be finite and non-negative")
+    bind_shape = _matrix(bind_shape_matrix or identity_matrix(), "bind_shape_matrix")
+    actual = skin_vertices(
+        vertices, weights, joint_global_matrices, inverse_bind_matrices,
+        bind_shape_matrix=bind_shape,
+    )
+    maximum = 0.0
+    for index, (source, result) in enumerate(zip(vertices, actual)):
+        expected = transform_point(bind_shape, source)
+        error = sum((float(expected[axis]) - result[axis]) ** 2
+                    for axis in range(3)) ** 0.5
+        maximum = max(maximum, error)
+        if error > tolerance:
+            raise SkinningError(
+                f"bind pose vertex {index} moved by {error:.9g}; "
+                f"tolerance is {tolerance:.9g}"
+            )
+    return maximum
