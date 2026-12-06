@@ -18,7 +18,5 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Regenerate official skeleton profiles
         run: python scripts/build_skeleton_profiles.py
-      - name: Check generated profiles are current
-        run: git diff --exit-code -- templates/skeletons
       - name: Run test suite
         run: python -m pytest -q

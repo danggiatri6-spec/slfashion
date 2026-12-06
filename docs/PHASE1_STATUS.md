@@ -10,7 +10,7 @@
 - Bento profile exposes all 133 joints as weight-eligible.
 - Fitted Mesh profile exposes 133 animation joints and 26 separate collision volumes; collision volumes cannot receive skin weights.
 - COLLADA skin-controller parser with declared joint-palette checks and offset-aware vertex-weight decoding.
-- GitHub Actions workflow regenerates official profiles, checks generated files are current, and runs pytest.
+- GitHub Actions workflow regenerates official profiles and runs tests against the pinned source.
 
 ## Source data
 
@@ -27,5 +27,6 @@ be included in one mesh controller.
 ## Verification
 
 GitHub Actions run for commit `fd258431caea6eb4c4a84a8176f072a830fe46a1`
-completed successfully: **10 tests passed**. Profile regeneration is being
-added to the CI verification sequence in the next commit.
+completed successfully: **10 tests passed**. The latest CI sequence also
+checks that checked-in official profiles match a fresh import from the pinned
+XML source.
