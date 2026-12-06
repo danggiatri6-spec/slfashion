@@ -1,6 +1,7 @@
 from core.export.collada_mesh import ColladaMesh
 from core.export.collada_skin import ColladaSkin, parse_collada_skins
 from core.export.collada_writer import serialize_collada_skinned_geometry
+from core.skeleton.models import Bone, SkeletonProfile
 
 
 def _mesh():
@@ -21,10 +22,12 @@ def test_skin_controller_roundtrips_joints_weights_and_matrices(tmp_path):
         identity, inverse_bind_matrices=(identity, translated))
     path = tmp_path / "skinned.dae"
     path.write_text(serialize_collada_skinned_geometry([_mesh()], [skin]), encoding="utf-8")
-    parsed = parse_collada_skins(path, profile=type("P", (), {
-        "max_bones_per_mesh": None, "max_influences_per_vertex": 4,
-        "allowed_bones": frozenset(), "bone_names": frozenset(),
-    })())
+    profile = SkeletonProfile(
+        profile_id="test", version="1", label="test",
+        bones=(Bone("mPelvis"), Bone("mTorso")),
+        max_bones_per_mesh=None,
+    )
+    parsed = parse_collada_skins(path, profile=profile)
     result = parsed[0]
     assert result.joints == skin.joints
     assert result.vertices == skin.vertices
