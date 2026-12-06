@@ -1,0 +1,138 @@
+"""Deterministic COLLADA 1.4 geometry writer.
+
+The writer keeps geometric POSITION vertices separate from render vertices, so
+UV/normal seams are represented by independent primitive indices.
+"""
+from __future__ import annotations
+
+from math import isfinite
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+_NS = "http://www.collada.org/2005/11/COLLADASchema"
+ET.register_namespace("", _NS)
+
+
+def _tag(name: str) -> str:
+    return f"{{{_NS}}}{name}"
+
+
+def _numbers(values):
+    return " ".join(format(float(value), ".9g") for value in values)
+
+
+def _validate_mesh(mesh):
+    if not mesh.geometry_id:
+        raise ValueError("geometry_id must not be empty")
+    if not mesh.positions or not mesh.render_positions or not mesh.render_triangles:
+        raise ValueError(f"Geometry {mesh.geometry_id} must contain positions and triangles")
+    if len(mesh.render_position_indices) != len(mesh.render_positions):
+        raise ValueError("render_position_indices cardinality mismatch")
+    if any(len(p) != 3 or not all(isfinite(float(v)) for v in p) for p in mesh.positions):
+        raise ValueError("positions must contain finite 3D coordinates")
+    if any(i < 0 or i >= len(mesh.positions) for i in mesh.render_position_indices):
+        raise ValueError("render position index out of range")
+    if any(len(t) != 3 or any(i < 0 or i >= len(mesh.render_positions) for i in t)
+           for t in mesh.render_triangles):
+        raise ValueError("render triangle index out of range")
+
+
+def _source(parent, source_id, records, params):
+    source = ET.SubElement(parent, _tag("source"), {"id": source_id})
+    flat = [value for record in records for value in record]
+    array = ET.SubElement(source, _tag("float_array"),
+                          {"id": source_id + "-array", "count": str(len(flat))})
+    array.text = _numbers(flat)
+    common = ET.SubElement(source, _tag("technique_common"))
+    accessor = ET.SubElement(common, _tag("accessor"), {
+        "source": "#" + source_id + "-array",
+        "count": str(len(records)), "stride": str(len(records[0])),
+    })
+    for param in params:
+        ET.SubElement(accessor, _tag("param"), {"name": param, "type": "float"})
+
+
+def serialize_collada_geometry(meshes, *, unit_meter=1.0, up_axis="Z_UP") -> str:
+    """Serialize meshes as COLLADA 1.4 geometry; no skin or scene is implied."""
+    if not isfinite(unit_meter) or unit_meter <= 0:
+        raise ValueError("unit_meter must be finite and positive")
+    if up_axis not in {"X_UP", "Y_UP", "Z_UP"}:
+        raise ValueError(f"Unsupported up_axis {up_axis!r}")
+    root = ET.Element(_tag("COLLADA"), {"version": "1.4.1"})
+    asset = ET.SubElement(root, _tag("asset"))
+    contributor = ET.SubElement(asset, _tag("contributor"))
+    ET.SubElement(contributor, _tag("authoring_tool")).text = "SL-RAG"
+    ET.SubElement(asset, _tag("unit"), {"name": "meter", "meter": format(unit_meter, ".9g")})
+    ET.SubElement(asset, _tag("up_axis")).text = up_axis
+    library = ET.SubElement(root, _tag("library_geometries"))
+    seen = set()
+    for mesh in meshes:
+        _validate_mesh(mesh)
+        if mesh.geometry_id in seen:
+            raise ValueError(f"Duplicate geometry id {mesh.geometry_id!r}")
+        seen.add(mesh.geometry_id)
+        geometry = ET.SubElement(library, _tag("geometry"),
+                                 {"id": mesh.geometry_id, "name": mesh.geometry_id})
+        node = ET.SubElement(geometry, _tag("mesh"))
+        pos_id = mesh.geometry_id + "-positions"
+        _source(node, pos_id, mesh.positions, ("X", "Y", "Z"))
+        normals = mesh.render_normals
+        has_normals = bool(normals) and len(normals) == len(mesh.render_positions) and all(
+            n is not None and len(n) >= 3 for n in normals)
+        if has_normals:
+            _source(node, mesh.geometry_id + "-normals",
+                    tuple(tuple(n[:3]) for n in normals), ("X", "Y", "Z"))
+        uv_sets = dict(mesh.render_texcoords)
+        valid_uv = {}
+        for set_id, records in sorted(uv_sets.items()):
+            if len(records) != len(mesh.render_positions) or any(
+                uv is None or len(uv) < 2 for uv in records
+            ):
+                raise ValueError(f"UV set {set_id} is incomplete for geometry {mesh.geometry_id}")
+            uv_id = f"{mesh.geometry_id}-uv{set_id}"
+            width = len(records[0])
+            if any(len(uv) != width for uv in records):
+                raise ValueError(f"UV set {set_id} has inconsistent tuple widths")
+            _source(node, uv_id, records, tuple(("S", "T", "P")[:width]))
+            valid_uv[set_id] = uv_id
+        vertices = ET.SubElement(node, _tag("vertices"), {"id": mesh.geometry_id + "-vertices"})
+        ET.SubElement(vertices, _tag("input"), {
+            "semantic": "POSITION", "source": "#" + pos_id})
+        for primitive_group in (mesh.render_triangles,):
+            triangles = ET.SubElement(node, _tag("triangles"), {
+                "count": str(len(primitive_group))})
+            ET.SubElement(triangles, _tag("input"), {
+                "semantic": "VERTEX", "source": "#" + mesh.geometry_id + "-vertices",
+                "offset": "0"})
+            next_offset = 1
+            if has_normals:
+                ET.SubElement(triangles, _tag("input"), {
+                    "semantic": "NORMAL", "source": "#" + mesh.geometry_id + "-normals",
+                    "offset": str(next_offset)})
+                next_offset += 1
+            for set_id, source_id in valid_uv.items():
+                ET.SubElement(triangles, _tag("input"), {
+                    "semantic": "TEXCOORD", "source": "#" + source_id,
+                    "offset": str(next_offset), "set": str(set_id)})
+                next_offset += 1
+            packed = []
+            for tri in primitive_group:
+                for render_index in tri:
+                    packed.append(mesh.render_position_indices[render_index])
+                    if has_normals:
+                        packed.append(render_index)
+                    for _set_id in valid_uv:
+                        packed.append(render_index)
+            ET.SubElement(triangles, _tag("p")).text = " ".join(map(str, packed))
+    ET.SubElement(root, _tag("scene"))
+    return ET.tostring(root, encoding="unicode", xml_declaration=True)
+
+
+def write_collada_geometry(path: str | Path, meshes, *, unit_meter=1.0,
+                           up_axis="Z_UP") -> Path:
+    """Write geometry-only COLLADA. Skin controllers require the skin writer."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(serialize_collada_geometry(
+        meshes, unit_meter=unit_meter, up_axis=up_axis), encoding="utf-8")
+    return target
