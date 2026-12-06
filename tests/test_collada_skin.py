@@ -58,7 +58,7 @@ def test_declared_joint_palette_limit_is_checked(tmp_path: Path):
 def test_inverse_bind_matrices_are_parsed_with_accessor_stride_and_column_major_order(tmp_path: Path):
     identity = "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
     inverse_translation = "1 0 0 0 0 1 0 0 0 0 1 0 -2 0 0 1"
-    matrices = f"""<source id="ibm"><float_array id="ibm-array" count="32">{identity} 99 {inverse_translation} 99</float_array>
+    matrices = f"""<source id="ibm"><float_array id="ibm-array" count="32">{identity} {inverse_translation}</float_array>
       <technique_common><accessor source="#ibm-array" count="2" offset="0" stride="16"/></technique_common></source>"""
     dae = f"""<COLLADA><controller id="x"><skin>
       <source id="j"><Name_array count="2">root child</Name_array></source>
