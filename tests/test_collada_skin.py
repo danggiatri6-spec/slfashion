@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from core.rigging.collada_skin import parse_collada_skins
+from core.export.collada_skin import parse_collada_skins
 from core.skeleton import Bone, SkeletonProfile
 
 
