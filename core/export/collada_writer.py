@@ -282,3 +282,97 @@ def write_collada_skinned_geometry(path: str | Path, meshes, skins, *,
     target.write_text(serialize_collada_skinned_geometry(
         meshes, skins, unit_meter=unit_meter, up_axis=up_axis), encoding="utf-8")
     return target
+
+
+def split_skinned_mesh_by_joint_palette(mesh, skin, max_bones: int):
+    """Split triangles into deterministic chunks constrained by joint palette."""
+    from dataclasses import replace
+    if max_bones < 1:
+        raise ValueError("max_bones must be positive")
+    if skin.source_geometry_id != mesh.geometry_id:
+        raise ValueError("skin source geometry does not match mesh")
+    if len(skin.vertices) != len(mesh.positions):
+        raise ValueError("skin weights must match geometric vertex count")
+    if len(mesh.render_triangles) != len(mesh.triangles):
+        raise ValueError("render and geometric triangle counts must match")
+    joint_order = {name: i for i, name in enumerate(skin.joints)}
+    required = []
+    for tri in mesh.triangles:
+        used = set()
+        for vertex in tri:
+            if vertex < 0 or vertex >= len(skin.vertices):
+                raise ValueError("triangle references an out-of-range skin vertex")
+            weights = skin.vertices[vertex]
+            unknown = set(weights) - set(joint_order)
+            if unknown:
+                raise ValueError(f"skin vertex references undeclared joints: {sorted(unknown)}")
+            used.update(name for name, weight in weights.items() if float(weight) > 0)
+        if len(used) > max_bones:
+            raise ValueError(f"triangle requires {len(used)} joints, exceeding palette limit {max_bones}")
+        required.append(used)
+    groups, current, palette = [], [], set()
+    for i, names in enumerate(required):
+        if current and len(palette | names) > max_bones:
+            groups.append(current)
+            current, palette = [], set()
+        current.append(i)
+        palette.update(names)
+    if current:
+        groups.append(current)
+    result = []
+    for chunk_index, indices in enumerate(groups):
+        geom_old, geom_map, render_old, render_map = [], {}, [], {}
+        gtris, rtris = [], []
+        for ti in indices:
+            gt, rt = [], []
+            for old in mesh.triangles[ti]:
+                if old not in geom_map:
+                    geom_map[old] = len(geom_old); geom_old.append(old)
+                gt.append(geom_map[old])
+            for old in mesh.render_triangles[ti]:
+                if old not in render_map:
+                    render_map[old] = len(render_old); render_old.append(old)
+                rt.append(render_map[old])
+            gtris.append(tuple(gt)); rtris.append(tuple(rt))
+        used_joints = set().union(*(required[i] for i in indices))
+        names = tuple(name for name in skin.joints if name in used_joints)
+        chunk_id = f"{mesh.geometry_id}-part{chunk_index:03d}"
+        new_mesh = replace(
+            mesh, geometry_id=chunk_id,
+            positions=tuple(mesh.positions[i] for i in geom_old),
+            triangles=tuple(gtris),
+            render_positions=tuple(mesh.render_positions[i] for i in render_old),
+            render_triangles=tuple(rtris),
+            render_position_indices=tuple(geom_map[mesh.render_position_indices[i]] for i in render_old),
+            render_normals=tuple(mesh.render_normals[i] for i in render_old),
+            texcoords=tuple((sid, src, tuple(records[i] for i in geom_old))
+                            for sid, src, records in mesh.texcoords),
+            render_texcoords=tuple((sid, tuple(records[i] for i in render_old))
+                                   for sid, records in mesh.render_texcoords))
+        new_skin = replace(
+            skin, controller_id=f"{skin.controller_id}-part{chunk_index:03d}",
+            source_geometry_id=chunk_id, joints=names,
+            vertices=tuple({n: float(w) for n, w in skin.vertices[i].items()
+                            if n in used_joints and float(w) > 0} for i in geom_old),
+            inverse_bind_matrices=tuple(skin.inverse_bind_matrices[joint_order[n]]
+                                        for n in names) if skin.inverse_bind_matrices else ())
+        result.append((new_mesh, new_skin))
+    return tuple(result)
+
+
+def serialize_collada_skinned_geometry_with_palette(meshes, skins, *, max_bones,
+                                                     unit_meter=1.0, up_axis="Z_UP"):
+    """Serialize skinned geometry after splitting to a maximum joint palette."""
+    meshes, skins = tuple(meshes), tuple(skins)
+    by_id = {mesh.geometry_id: mesh for mesh in meshes}
+    if len(by_id) != len(meshes):
+        raise ValueError("geometry ids must be unique")
+    split_meshes, split_skins = [], []
+    for skin in skins:
+        mesh = by_id.get(skin.source_geometry_id)
+        if mesh is None:
+            raise ValueError(f"Controller {skin.controller_id} references missing geometry")
+        for part_mesh, part_skin in split_skinned_mesh_by_joint_palette(mesh, skin, max_bones):
+            split_meshes.append(part_mesh); split_skins.append(part_skin)
+    return serialize_collada_skinned_geometry(
+        split_meshes, split_skins, unit_meter=unit_meter, up_axis=up_axis)

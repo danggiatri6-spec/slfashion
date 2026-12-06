@@ -41,3 +41,34 @@ def test_skin_writer_rejects_unknown_joint():
                        ({"mMissing": 1.0}, {}, {}), None)
     with pytest.raises(ValueError, match="undeclared joint"):
         serialize_collada_skinned_geometry([_mesh()], [skin])
+
+
+def test_joint_palette_split_keeps_triangles_and_remaps_weights():
+    from core.export.collada_writer import split_skinned_mesh_by_joint_palette
+    from dataclasses import replace
+    mesh = _mesh()
+    mesh = replace(mesh, triangles=((0, 1, 2), (0, 1, 2)),
+                   render_triangles=((0, 1, 2), (0, 1, 2)))
+    identity = (1., 0., 0., 0., 0., 1., 0., 0.,
+                0., 0., 1., 0., 0., 0., 0., 1.)
+    skin = ColladaSkin("s", "body", ("A", "B"),
+                       ({"A": 1.}, {"A": 1.}, {"B": 1.}), identity,
+                       inverse_bind_matrices=(identity, identity))
+    chunks = split_skinned_mesh_by_joint_palette(mesh, skin, 2)
+    assert len(chunks) == 1
+    cm, cs = chunks[0]
+    assert cm.triangles == ((0, 1, 2), (0, 1, 2))
+    assert cs.joints == ("A", "B")
+    assert cs.vertices == skin.vertices
+
+
+def test_joint_palette_split_rejects_triangle_over_limit():
+    import pytest
+    from core.export.collada_writer import split_skinned_mesh_by_joint_palette
+    mesh = _mesh()
+    identity = (1., 0., 0., 0., 0., 1., 0., 0.,
+                0., 0., 1., 0., 0., 0., 0., 1.)
+    skin = ColladaSkin("s", "body", ("A", "B", "C"),
+                       ({"A": 1.}, {"B": 1.}, {"C": 1.}), identity)
+    with pytest.raises(ValueError, match="triangle requires 3 joints"):
+        split_skinned_mesh_by_joint_palette(mesh, skin, 2)
