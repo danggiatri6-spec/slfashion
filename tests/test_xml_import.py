@@ -12,7 +12,8 @@ def test_xml_import_keeps_collision_volumes_out_of_joint_tree():
     assert profile.parent_map == {"mPelvis": None, "mTorso": "mPelvis"}
     assert profile.all_collision_bones == {"PELVIS"}
     assert profile.collision_volumes[0].parent_bone == "mPelvis"
-    assert "PELVIS" in profile.allowed_bones
+    assert "PELVIS" not in profile.allowed_bones
+    assert profile.allowed_bones == profile.bone_names
 
 
 def test_standard_profile_excludes_bento_and_collision_joints():

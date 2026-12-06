@@ -1,7 +1,8 @@
 """Importer for Linden Lab's avatar_skeleton.xml (stdlib only).
 
-Animation joints and nested fitted-mesh collision volumes remain separate. The
-caller chooses whether to include extended Bento joints and collision volumes.
+Animation joints and nested fitted-mesh collision volumes remain separate.
+Collision volumes are metadata for fitted-mesh shape adaptation, never skin
+influences in the ordinary animation-joint palette.
 """
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ def import_avatar_skeleton_xml(path: str | Path, *, profile_id: str, version: st
         include_collision_volumes = profile_kind == "fitted_mesh"
 
     root = ET.parse(path).getroot()
-    if root.tag != "linden_skeleton":
+    if root.tag.rsplit("}", 1)[-1] != "linden_skeleton":
         raise ValueError("Expected <linden_skeleton> root element")
 
     all_bones: list[Bone] = []
@@ -45,7 +46,8 @@ def import_avatar_skeleton_xml(path: str | Path, *, profile_id: str, version: st
             support=support, group=element.attrib.get("group"),
         ))
         for child in element:
-            if child.tag == "collision_volume":
+            tag = child.tag.rsplit("}", 1)[-1]
+            if tag == "collision_volume":
                 attrs = child.attrib
                 all_collisions.append(CollisionVolume(
                     name=attrs["name"], parent_bone=name, position=_vec(attrs.get("pos")),
@@ -53,31 +55,31 @@ def import_avatar_skeleton_xml(path: str | Path, *, profile_id: str, version: st
                     end=_vec(attrs.get("end")), group=attrs.get("group"),
                     support=attrs.get("support", support),
                 ))
-            elif child.tag == "bone":
+            elif tag == "bone":
                 visit_bone(child, name)
 
-    for child in root.findall("bone"):
-        visit_bone(child, None)
+    for child in root:
+        if child.tag.rsplit("}", 1)[-1] == "bone":
+            visit_bone(child, None)
 
     selected_bones = [b for b in all_bones if include_extended or b.support != "extended"]
     selected_names = {b.name for b in selected_bones}
-    # A source extension whose parent was excluded cannot form a valid profile.
     selected_bones = [b for b in selected_bones if b.parent is None or b.parent in selected_names]
     selected_names = {b.name for b in selected_bones}
 
     selected_collisions = [
         v for v in all_collisions
-        if include_collision_volumes
-        and v.parent_bone in selected_names
+        if include_collision_volumes and v.parent_bone in selected_names
         and (include_extended or v.support != "extended")
     ]
-    collision_names = {v.name for v in selected_collisions}
-    allowed = frozenset(selected_names | collision_names)
 
     return SkeletonProfile(
         profile_id=profile_id, version=version, label=f"Imported SL skeleton ({profile_kind})",
         bones=tuple(selected_bones), profile_kind=profile_kind,
         max_bones_per_mesh=110, max_influences_per_vertex=4,
-        allowed_bones=allowed, collision_volumes=tuple(selected_collisions),
+        # Only animation joints may receive skin weights. Collision volumes
+        # remain separate Fitted Mesh metadata.
+        allowed_bones=frozenset(selected_names),
+        collision_volumes=tuple(selected_collisions),
         source=source, source_license=source_license,
     )
