@@ -50,6 +50,11 @@ def test_controller_rejects_joint_not_found_in_scene(tmp_path):
 
 def test_controller_rejects_skeleton_root_outside_active_scene(tmp_path):
     path = tmp_path / "missing-root.dae"
-    path.write_text(_scene_dae(skeleton_ref="#other-root"))
+    dae = _scene_dae(skeleton_ref="#other-root")
+    dae = dae.replace(
+        "</library_visual_scenes>",
+        '<visual_scene id="other"><node id="other-root" sid="root" type="JOINT"/></visual_scene></library_visual_scenes>',
+    )
+    path.write_text(dae)
     with pytest.raises(ValueError, match="not in the active visual_scene"):
         parse_collada_avatar(path, PROFILE)
