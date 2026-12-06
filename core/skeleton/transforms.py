@@ -88,7 +88,7 @@ def profile_joint_local_matrices(
     requested = set(joint_names) if joint_names is not None else set(bones)
     unknown = requested - set(bones)
     if unknown:
-        raise ValueError(f"unknown profile joints: {sorted(unknown)})
+        raise ValueError(f"unknown profile joints: {sorted(unknown)}")
 
     included = set()
     for name in requested:
