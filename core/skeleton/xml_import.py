@@ -1,12 +1,13 @@
 """Importer for Linden Lab's avatar_skeleton.xml (stdlib only).
 
-Animation joints and nested fitted-mesh collision volumes remain separate.
-Collision volumes are metadata for fitted-mesh shape adaptation, never skin
-influences in the ordinary animation-joint palette.
+All structural joints are retained so parent chains remain intact. Standard
+profiles mark extended joints as helpers and exclude them from skin weights.
+Fitted-mesh collision volumes remain separate metadata.
 """
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from pathlib import Path
 
 from .models import Bone, CollisionVolume, SkeletonProfile
@@ -38,8 +39,9 @@ def import_avatar_skeleton_xml(path: str | Path, *, profile_id: str, version: st
     def visit_bone(element: ET.Element, parent: str | None):
         name = element.attrib["name"]
         support = element.attrib.get("support", "base")
+        role = "animation" if include_extended or support != "extended" else "helper"
         all_bones.append(Bone(
-            name=name, parent=parent, role="animation",
+            name=name, parent=parent, role=role,
             aliases=tuple(element.attrib.get("aliases", "").split()),
             position=_vec(element.attrib.get("pos")), rotation=_vec(element.attrib.get("rot")),
             scale=_vec(element.attrib.get("scale")), pivot=_vec(element.attrib.get("pivot")),
@@ -62,24 +64,18 @@ def import_avatar_skeleton_xml(path: str | Path, *, profile_id: str, version: st
         if child.tag.rsplit("}", 1)[-1] == "bone":
             visit_bone(child, None)
 
-    selected_bones = [b for b in all_bones if include_extended or b.support != "extended"]
-    selected_names = {b.name for b in selected_bones}
-    selected_bones = [b for b in selected_bones if b.parent is None or b.parent in selected_names]
-    selected_names = {b.name for b in selected_bones}
-
+    selected_names = {b.name for b in all_bones}
     selected_collisions = [
         v for v in all_collisions
         if include_collision_volumes and v.parent_bone in selected_names
         and (include_extended or v.support != "extended")
     ]
+    allowed = frozenset(b.name for b in all_bones if b.role == "animation")
 
     return SkeletonProfile(
         profile_id=profile_id, version=version, label=f"Imported SL skeleton ({profile_kind})",
-        bones=tuple(selected_bones), profile_kind=profile_kind,
+        bones=tuple(all_bones), profile_kind=profile_kind,
         max_bones_per_mesh=110, max_influences_per_vertex=4,
-        # Only animation joints may receive skin weights. Collision volumes
-        # remain separate Fitted Mesh metadata.
-        allowed_bones=frozenset(selected_names),
-        collision_volumes=tuple(selected_collisions),
+        allowed_bones=allowed, collision_volumes=tuple(selected_collisions),
         source=source, source_license=source_license,
     )

@@ -69,6 +69,66 @@
       "group": "Torso"
     },
     {
+      "name": "mSpine1",
+      "parent": "mPelvis",
+      "role": "helper",
+      "aliases": [
+        "avatar_mSpine1"
+      ],
+      "position": [
+        0,
+        0,
+        0.084
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0,
+        0,
+        0.084073
+      ],
+      "support": "extended",
+      "group": "Spine"
+    },
+    {
+      "name": "mSpine2",
+      "parent": "mSpine1",
+      "role": "helper",
+      "aliases": [
+        "avatar_mSpine2"
+      ],
+      "position": [
+        0,
+        0,
+        -0.084
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0,
+        0,
+        -0.084073
+      ],
+      "support": "extended",
+      "group": "Spine"
+    },
+    {
       "name": "mTorso",
       "parent": "mSpine2",
       "role": "animation",
@@ -98,6 +158,66 @@
       ],
       "support": "base",
       "group": "Torso"
+    },
+    {
+      "name": "mSpine3",
+      "parent": "mTorso",
+      "role": "helper",
+      "aliases": [
+        "avatar_mSpine3"
+      ],
+      "position": [
+        -0.015,
+        0,
+        0.205
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.015368,
+        0,
+        0.204877
+      ],
+      "support": "extended",
+      "group": "Spine"
+    },
+    {
+      "name": "mSpine4",
+      "parent": "mSpine3",
+      "role": "helper",
+      "aliases": [
+        "avatar_mSpine4"
+      ],
+      "position": [
+        0.015,
+        0,
+        -0.205
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.015368,
+        0,
+        -0.204877
+      ],
+      "support": "extended",
+      "group": "Spine"
     },
     {
       "name": "mChest",
@@ -284,6 +404,1386 @@
       "group": "Extra"
     },
     {
+      "name": "mFaceRoot",
+      "parent": "mHead",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceRoot"
+      ],
+      "position": [
+        0.025,
+        0,
+        0.045
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.025,
+        0,
+        0.045
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceEyeAltRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyeAltRight"
+      ],
+      "position": [
+        0.073,
+        -0.036,
+        0.034
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.073466,
+        -0.036,
+        0.03393
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceEyeAltLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyeAltLeft"
+      ],
+      "position": [
+        0.073,
+        0.036,
+        0.034
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.073461,
+        0.036,
+        0.03393
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceForeheadLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceForeheadLeft"
+      ],
+      "position": [
+        0.061,
+        0.035,
+        0.083
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.061,
+        0.035,
+        0.083
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceForeheadRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceForeheadRight"
+      ],
+      "position": [
+        0.061,
+        -0.035,
+        0.083
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.061,
+        -0.035,
+        0.083
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceEyebrowOuterLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyebrowOuterLeft"
+      ],
+      "position": [
+        0.064,
+        0.051,
+        0.048
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.064,
+        0.051,
+        0.048
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEyebrowCenterLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyebrowCenterLeft"
+      ],
+      "position": [
+        0.07,
+        0.043,
+        0.056
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.07,
+        0.043,
+        0.056
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEyebrowInnerLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyebrowInnerLeft"
+      ],
+      "position": [
+        0.075,
+        0.022,
+        0.051
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.075,
+        0.022,
+        0.051
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEyebrowOuterRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyebrowOuterRight"
+      ],
+      "position": [
+        0.064,
+        -0.051,
+        0.048
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.064,
+        -0.051,
+        0.048
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEyebrowCenterRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyebrowCenterRight"
+      ],
+      "position": [
+        0.07,
+        -0.043,
+        0.056
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.07,
+        -0.043,
+        0.056
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEyebrowInnerRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyebrowInnerRight"
+      ],
+      "position": [
+        0.075,
+        -0.022,
+        0.051
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.075,
+        -0.022,
+        0.051
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEyeLidUpperLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyeLidUpperLeft"
+      ],
+      "position": [
+        0.073,
+        0.036,
+        0.034
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.073,
+        0.036,
+        0.034
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEyeLidLowerLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyeLidLowerLeft"
+      ],
+      "position": [
+        0.073,
+        0.036,
+        0.034
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.073,
+        0.036,
+        0.034
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEyeLidUpperRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyeLidUpperRight"
+      ],
+      "position": [
+        0.073,
+        -0.036,
+        0.034
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.073,
+        -0.036,
+        0.034
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEyeLidLowerRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyeLidLowerRight"
+      ],
+      "position": [
+        0.073,
+        -0.036,
+        0.034
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.073,
+        -0.036,
+        0.034
+      ],
+      "support": "extended",
+      "group": "Eyes"
+    },
+    {
+      "name": "mFaceEar1Left",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEar1Left"
+      ],
+      "position": [
+        0,
+        0.08,
+        0.002
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0,
+        0.08,
+        0.002
+      ],
+      "support": "extended",
+      "group": "Ears"
+    },
+    {
+      "name": "mFaceEar2Left",
+      "parent": "mFaceEar1Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEar2Left"
+      ],
+      "position": [
+        -0.019,
+        0.018,
+        0.025
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.019,
+        0.018,
+        0.025
+      ],
+      "support": "extended",
+      "group": "Ears"
+    },
+    {
+      "name": "mFaceEar1Right",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEar1Right"
+      ],
+      "position": [
+        0,
+        -0.08,
+        0.002
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0,
+        -0.08,
+        0.002
+      ],
+      "support": "extended",
+      "group": "Ears"
+    },
+    {
+      "name": "mFaceEar2Right",
+      "parent": "mFaceEar1Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEar2Right"
+      ],
+      "position": [
+        -0.019,
+        -0.018,
+        0.025
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.019,
+        -0.018,
+        0.025
+      ],
+      "support": "extended",
+      "group": "Ears"
+    },
+    {
+      "name": "mFaceNoseLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceNoseLeft"
+      ],
+      "position": [
+        0.086,
+        0.015,
+        -0.004
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.086,
+        0.015,
+        -0.004
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceNoseCenter",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceNoseCenter"
+      ],
+      "position": [
+        0.102,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.102,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceNoseRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceNoseRight"
+      ],
+      "position": [
+        0.086,
+        -0.015,
+        -0.004
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.086,
+        -0.015,
+        -0.004
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceCheekLowerLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceCheekLowerLeft"
+      ],
+      "position": [
+        0.05,
+        0.034,
+        -0.031
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.05,
+        0.034,
+        -0.031
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceCheekUpperLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceCheekUpperLeft"
+      ],
+      "position": [
+        0.07,
+        0.034,
+        -0.005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.07,
+        0.034,
+        -0.005
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceCheekLowerRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceCheekLowerRight"
+      ],
+      "position": [
+        0.05,
+        -0.034,
+        -0.031
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.05,
+        -0.034,
+        -0.031
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceCheekUpperRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceCheekUpperRight"
+      ],
+      "position": [
+        0.07,
+        -0.034,
+        -0.005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.07,
+        -0.034,
+        -0.005
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceJaw",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceJaw"
+      ],
+      "position": [
+        -0.001,
+        0,
+        -0.015
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.001,
+        0,
+        -0.015
+      ],
+      "support": "extended",
+      "group": "Mouth"
+    },
+    {
+      "name": "mFaceChin",
+      "parent": "mFaceJaw",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceChin"
+      ],
+      "position": [
+        0.074,
+        0,
+        -0.054
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.074,
+        0,
+        -0.054
+      ],
+      "support": "extended",
+      "group": "Mouth"
+    },
+    {
+      "name": "mFaceTeethLower",
+      "parent": "mFaceJaw",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceTeethLower"
+      ],
+      "position": [
+        0.021,
+        0,
+        -0.039
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.021,
+        0,
+        -0.039
+      ],
+      "support": "extended",
+      "group": "Mouth"
+    },
+    {
+      "name": "mFaceLipLowerLeft",
+      "parent": "mFaceTeethLower",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceLipLowerLeft"
+      ],
+      "position": [
+        0.045,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.045,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Lips"
+    },
+    {
+      "name": "mFaceLipLowerRight",
+      "parent": "mFaceTeethLower",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceLipLowerRight"
+      ],
+      "position": [
+        0.045,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.045,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Lips"
+    },
+    {
+      "name": "mFaceLipLowerCenter",
+      "parent": "mFaceTeethLower",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceLipLowerCenter"
+      ],
+      "position": [
+        0.045,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.045,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Lips"
+    },
+    {
+      "name": "mFaceTongueBase",
+      "parent": "mFaceTeethLower",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceTongueBase"
+      ],
+      "position": [
+        0.039,
+        0,
+        0.005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.039,
+        0,
+        0.005
+      ],
+      "support": "extended",
+      "group": "Mouth"
+    },
+    {
+      "name": "mFaceTongueTip",
+      "parent": "mFaceTongueBase",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceTongueTip"
+      ],
+      "position": [
+        0.022,
+        0,
+        0.007
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.022,
+        0,
+        0.007
+      ],
+      "support": "extended",
+      "group": "Mouth"
+    },
+    {
+      "name": "mFaceJawShaper",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceJawShaper"
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceForeheadCenter",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceForeheadCenter"
+      ],
+      "position": [
+        0.069,
+        0,
+        0.065
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.069,
+        0,
+        0.065
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceNoseBase",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceNoseBase"
+      ],
+      "position": [
+        0.094,
+        0,
+        -0.016
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.094,
+        0,
+        -0.016
+      ],
+      "support": "extended",
+      "group": "Nose"
+    },
+    {
+      "name": "mFaceTeethUpper",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceTeethUpper"
+      ],
+      "position": [
+        0.02,
+        0,
+        -0.03
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.02,
+        0,
+        -0.03
+      ],
+      "support": "extended",
+      "group": "Mouth"
+    },
+    {
+      "name": "mFaceLipUpperLeft",
+      "parent": "mFaceTeethUpper",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceLipUpperLeft"
+      ],
+      "position": [
+        0.045,
+        0,
+        -0.003
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.045,
+        0,
+        -0.003
+      ],
+      "support": "extended",
+      "group": "Lips"
+    },
+    {
+      "name": "mFaceLipUpperRight",
+      "parent": "mFaceTeethUpper",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceLipUpperRight"
+      ],
+      "position": [
+        0.045,
+        0,
+        -0.003
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.045,
+        0,
+        -0.003
+      ],
+      "support": "extended",
+      "group": "Lips"
+    },
+    {
+      "name": "mFaceLipCornerLeft",
+      "parent": "mFaceTeethUpper",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceLipCornerLeft"
+      ],
+      "position": [
+        0.028,
+        -0.019,
+        -0.01
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.028,
+        -0.019,
+        -0.01
+      ],
+      "support": "extended",
+      "group": "Lips"
+    },
+    {
+      "name": "mFaceLipCornerRight",
+      "parent": "mFaceTeethUpper",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceLipCornerRight"
+      ],
+      "position": [
+        0.028,
+        0.019,
+        -0.01
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.028,
+        0.019,
+        -0.01
+      ],
+      "support": "extended",
+      "group": "Lips"
+    },
+    {
+      "name": "mFaceLipUpperCenter",
+      "parent": "mFaceTeethUpper",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceLipUpperCenter"
+      ],
+      "position": [
+        0.045,
+        0,
+        -0.003
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.045,
+        0,
+        -0.003
+      ],
+      "support": "extended",
+      "group": "Lips"
+    },
+    {
+      "name": "mFaceEyecornerInnerLeft",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyecornerInnerLeft"
+      ],
+      "position": [
+        0.075,
+        0.017,
+        0.032
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.075,
+        0.017,
+        0.032
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceEyecornerInnerRight",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceEyecornerInnerRight"
+      ],
+      "position": [
+        0.075,
+        -0.017,
+        0.032
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.075,
+        -0.017,
+        0.032
+      ],
+      "support": "extended",
+      "group": "Face"
+    },
+    {
+      "name": "mFaceNoseBridge",
+      "parent": "mFaceRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mFaceNoseBridge"
+      ],
+      "position": [
+        0.091,
+        0,
+        0.02
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.091,
+        0,
+        0.02
+      ],
+      "support": "extended",
+      "group": "Nose"
+    },
+    {
       "name": "mCollarLeft",
       "parent": "mChest",
       "role": "animation",
@@ -408,6 +1908,456 @@
       "group": "Arms"
     },
     {
+      "name": "mHandMiddle1Left",
+      "parent": "mWristLeft",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandMiddle1Left"
+      ],
+      "position": [
+        0.013,
+        0.101,
+        0.015
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.013,
+        0.101,
+        0.015
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandMiddle2Left",
+      "parent": "mHandMiddle1Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandMiddle2Left"
+      ],
+      "position": [
+        -0.001,
+        0.04,
+        -0.006
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.001,
+        0.04,
+        -0.006
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandMiddle3Left",
+      "parent": "mHandMiddle2Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandMiddle3Left"
+      ],
+      "position": [
+        -0.001,
+        0.049,
+        -0.008
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.001,
+        0.049,
+        -0.008
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandIndex1Left",
+      "parent": "mWristLeft",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandIndex1Left"
+      ],
+      "position": [
+        0.038,
+        0.097,
+        0.015
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.038,
+        0.097,
+        0.015
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandIndex2Left",
+      "parent": "mHandIndex1Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandIndex2Left"
+      ],
+      "position": [
+        0.017,
+        0.036,
+        -0.006
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.017,
+        0.036,
+        -0.006
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandIndex3Left",
+      "parent": "mHandIndex2Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandIndex3Left"
+      ],
+      "position": [
+        0.014,
+        0.032,
+        -0.006
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.014,
+        0.032,
+        -0.006
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandRing1Left",
+      "parent": "mWristLeft",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandRing1Left"
+      ],
+      "position": [
+        -0.01,
+        0.099,
+        0.009
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.01,
+        0.099,
+        0.009
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandRing2Left",
+      "parent": "mHandRing1Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandRing2Left"
+      ],
+      "position": [
+        -0.013,
+        0.038,
+        -0.008
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.013,
+        0.038,
+        -0.008
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandRing3Left",
+      "parent": "mHandRing2Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandRing3Left"
+      ],
+      "position": [
+        -0.013,
+        0.04,
+        -0.009
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.013,
+        0.04,
+        -0.009
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandPinky1Left",
+      "parent": "mWristLeft",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandPinky1Left"
+      ],
+      "position": [
+        -0.031,
+        0.095,
+        0.003
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.031,
+        0.095,
+        0.003
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandPinky2Left",
+      "parent": "mHandPinky1Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandPinky2Left"
+      ],
+      "position": [
+        -0.024,
+        0.025,
+        -0.006
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.024,
+        0.025,
+        -0.006
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandPinky3Left",
+      "parent": "mHandPinky2Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandPinky3Left"
+      ],
+      "position": [
+        -0.015,
+        0.018,
+        -0.004
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.015,
+        0.018,
+        -0.004
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandThumb1Left",
+      "parent": "mWristLeft",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandThumb1Left"
+      ],
+      "position": [
+        0.031,
+        0.026,
+        0.004
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.031,
+        0.026,
+        0.004
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandThumb2Left",
+      "parent": "mHandThumb1Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandThumb2Left"
+      ],
+      "position": [
+        0.028,
+        0.032,
+        -0.001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.028,
+        0.032,
+        -0.001
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandThumb3Left",
+      "parent": "mHandThumb2Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandThumb3Left"
+      ],
+      "position": [
+        0.023,
+        0.031,
+        -0.001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.023,
+        0.031,
+        -0.001
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
       "name": "mCollarRight",
       "parent": "mChest",
       "role": "animation",
@@ -530,6 +2480,786 @@
       ],
       "support": "base",
       "group": "Arms"
+    },
+    {
+      "name": "mHandMiddle1Right",
+      "parent": "mWristRight",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandMiddle1Right"
+      ],
+      "position": [
+        0.013,
+        -0.101,
+        0.015
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.013,
+        -0.101,
+        0.015
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandMiddle2Right",
+      "parent": "mHandMiddle1Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandMiddle2Right"
+      ],
+      "position": [
+        -0.001,
+        -0.04,
+        -0.006
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.001,
+        -0.04,
+        -0.006
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandMiddle3Right",
+      "parent": "mHandMiddle2Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandMiddle3Right"
+      ],
+      "position": [
+        -0.001,
+        -0.049,
+        -0.008
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.001,
+        -0.049,
+        -0.008
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandIndex1Right",
+      "parent": "mWristRight",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandIndex1Right"
+      ],
+      "position": [
+        0.038,
+        -0.097,
+        0.015
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.038,
+        -0.097,
+        0.015
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandIndex2Right",
+      "parent": "mHandIndex1Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandIndex2Right"
+      ],
+      "position": [
+        0.017,
+        -0.036,
+        -0.006
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.017,
+        -0.036,
+        -0.006
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandIndex3Right",
+      "parent": "mHandIndex2Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandIndex3Right"
+      ],
+      "position": [
+        0.014,
+        -0.032,
+        -0.006
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.014,
+        -0.032,
+        -0.006
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandRing1Right",
+      "parent": "mWristRight",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandRing1Right"
+      ],
+      "position": [
+        -0.01,
+        -0.099,
+        0.009
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.01,
+        -0.099,
+        0.009
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandRing2Right",
+      "parent": "mHandRing1Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandRing2Right"
+      ],
+      "position": [
+        -0.013,
+        -0.038,
+        -0.008
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.013,
+        -0.038,
+        -0.008
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandRing3Right",
+      "parent": "mHandRing2Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandRing3Right"
+      ],
+      "position": [
+        -0.013,
+        -0.04,
+        -0.009
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.013,
+        -0.04,
+        -0.009
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandPinky1Right",
+      "parent": "mWristRight",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandPinky1Right"
+      ],
+      "position": [
+        -0.031,
+        -0.095,
+        0.003
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.031,
+        -0.095,
+        0.003
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandPinky2Right",
+      "parent": "mHandPinky1Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandPinky2Right"
+      ],
+      "position": [
+        -0.024,
+        -0.025,
+        -0.006
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.024,
+        -0.025,
+        -0.006
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandPinky3Right",
+      "parent": "mHandPinky2Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandPinky3Right"
+      ],
+      "position": [
+        -0.015,
+        -0.018,
+        -0.004
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.015,
+        -0.018,
+        -0.004
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandThumb1Right",
+      "parent": "mWristRight",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandThumb1Right"
+      ],
+      "position": [
+        0.031,
+        -0.026,
+        0.004
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.031,
+        -0.026,
+        0.004
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandThumb2Right",
+      "parent": "mHandThumb1Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandThumb2Right"
+      ],
+      "position": [
+        0.028,
+        -0.032,
+        -0.001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.028,
+        -0.032,
+        -0.001
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mHandThumb3Right",
+      "parent": "mHandThumb2Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHandThumb3Right"
+      ],
+      "position": [
+        0.023,
+        -0.031,
+        -0.001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.023,
+        -0.031,
+        -0.001
+      ],
+      "support": "extended",
+      "group": "Hand"
+    },
+    {
+      "name": "mWingsRoot",
+      "parent": "mChest",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWingsRoot"
+      ],
+      "position": [
+        -0.014,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.014,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing1Left",
+      "parent": "mWingsRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing1Left"
+      ],
+      "position": [
+        -0.099,
+        0.105,
+        0.181
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.099,
+        0.105,
+        0.181
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing2Left",
+      "parent": "mWing1Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing2Left"
+      ],
+      "position": [
+        -0.168,
+        0.169,
+        0.067
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.168,
+        0.169,
+        0.067
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing3Left",
+      "parent": "mWing2Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing3Left"
+      ],
+      "position": [
+        -0.181,
+        0.183,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.181,
+        0.183,
+        0
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing4Left",
+      "parent": "mWing3Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing4Left"
+      ],
+      "position": [
+        -0.171,
+        0.173,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.171,
+        0.173,
+        0
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing4FanLeft",
+      "parent": "mWing3Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing4FanLeft"
+      ],
+      "position": [
+        -0.171,
+        0.173,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.171,
+        0.173,
+        0
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing1Right",
+      "parent": "mWingsRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing1Right"
+      ],
+      "position": [
+        -0.099,
+        -0.105,
+        0.181
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.099,
+        -0.105,
+        0.181
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing2Right",
+      "parent": "mWing1Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing2Right"
+      ],
+      "position": [
+        -0.168,
+        -0.169,
+        0.067
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.168,
+        -0.169,
+        0.067
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing3Right",
+      "parent": "mWing2Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing3Right"
+      ],
+      "position": [
+        -0.181,
+        -0.183,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.181,
+        -0.183,
+        0
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing4Right",
+      "parent": "mWing3Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing4Right"
+      ],
+      "position": [
+        -0.171,
+        -0.173,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.171,
+        -0.173,
+        0
+      ],
+      "support": "extended",
+      "group": "Wing"
+    },
+    {
+      "name": "mWing4FanRight",
+      "parent": "mWing3Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mWing4FanRight"
+      ],
+      "position": [
+        -0.171,
+        -0.173,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.171,
+        -0.173,
+        0
+      ],
+      "support": "extended",
+      "group": "Wing"
     },
     {
       "name": "mHipRight",
@@ -836,6 +3566,486 @@
       ],
       "support": "base",
       "group": "Extra"
+    },
+    {
+      "name": "mTail1",
+      "parent": "mPelvis",
+      "role": "helper",
+      "aliases": [
+        "avatar_mTail1"
+      ],
+      "position": [
+        -0.116,
+        0,
+        0.047
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.116,
+        0,
+        0.047
+      ],
+      "support": "extended",
+      "group": "Tail"
+    },
+    {
+      "name": "mTail2",
+      "parent": "mTail1",
+      "role": "helper",
+      "aliases": [
+        "avatar_mTail2"
+      ],
+      "position": [
+        -0.197,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.197,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Tail"
+    },
+    {
+      "name": "mTail3",
+      "parent": "mTail2",
+      "role": "helper",
+      "aliases": [
+        "avatar_mTail3"
+      ],
+      "position": [
+        -0.168,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.168,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Tail"
+    },
+    {
+      "name": "mTail4",
+      "parent": "mTail3",
+      "role": "helper",
+      "aliases": [
+        "avatar_mTail4"
+      ],
+      "position": [
+        -0.142,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.142,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Tail"
+    },
+    {
+      "name": "mTail5",
+      "parent": "mTail4",
+      "role": "helper",
+      "aliases": [
+        "avatar_mTail5"
+      ],
+      "position": [
+        -0.112,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.112,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Tail"
+    },
+    {
+      "name": "mTail6",
+      "parent": "mTail5",
+      "role": "helper",
+      "aliases": [
+        "avatar_mTail6"
+      ],
+      "position": [
+        -0.094,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.094,
+        0,
+        0
+      ],
+      "support": "extended",
+      "group": "Tail"
+    },
+    {
+      "name": "mGroin",
+      "parent": "mPelvis",
+      "role": "helper",
+      "aliases": [
+        "avatar_mGroin"
+      ],
+      "position": [
+        0.064,
+        0,
+        -0.097
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.064,
+        0,
+        -0.097
+      ],
+      "support": "extended",
+      "group": "Groin"
+    },
+    {
+      "name": "mHindLimbsRoot",
+      "parent": "mPelvis",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHindLimbsRoot"
+      ],
+      "position": [
+        -0.2,
+        0,
+        0.084
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.2,
+        0,
+        0.084
+      ],
+      "support": "extended",
+      "group": "Limb"
+    },
+    {
+      "name": "mHindLimb1Left",
+      "parent": "mHindLimbsRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHindLimb1Left"
+      ],
+      "position": [
+        -0.204,
+        0.129,
+        -0.125
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.204,
+        0.129,
+        -0.125
+      ],
+      "support": "extended",
+      "group": "Limb"
+    },
+    {
+      "name": "mHindLimb2Left",
+      "parent": "mHindLimb1Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHindLimb2Left"
+      ],
+      "position": [
+        0.002,
+        -0.046,
+        -0.491
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.002,
+        -0.046,
+        -0.491
+      ],
+      "support": "extended",
+      "group": "Limb"
+    },
+    {
+      "name": "mHindLimb3Left",
+      "parent": "mHindLimb2Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHindLimb3Left"
+      ],
+      "position": [
+        -0.03,
+        -0.003,
+        -0.468
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.03,
+        -0.003,
+        -0.468
+      ],
+      "support": "extended",
+      "group": "Limb"
+    },
+    {
+      "name": "mHindLimb4Left",
+      "parent": "mHindLimb3Left",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHindLimb4Left"
+      ],
+      "position": [
+        0.112,
+        0,
+        -0.061
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.112,
+        0,
+        -0.061
+      ],
+      "support": "extended",
+      "group": "Limb"
+    },
+    {
+      "name": "mHindLimb1Right",
+      "parent": "mHindLimbsRoot",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHindLimb1Right"
+      ],
+      "position": [
+        -0.204,
+        -0.129,
+        -0.125
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.204,
+        -0.129,
+        -0.125
+      ],
+      "support": "extended",
+      "group": "Limb"
+    },
+    {
+      "name": "mHindLimb2Right",
+      "parent": "mHindLimb1Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHindLimb2Right"
+      ],
+      "position": [
+        0.002,
+        0.046,
+        -0.491
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.002,
+        0.046,
+        -0.491
+      ],
+      "support": "extended",
+      "group": "Limb"
+    },
+    {
+      "name": "mHindLimb3Right",
+      "parent": "mHindLimb2Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHindLimb3Right"
+      ],
+      "position": [
+        -0.03,
+        0.003,
+        -0.468
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        -0.03,
+        0.003,
+        -0.468
+      ],
+      "support": "extended",
+      "group": "Limb"
+    },
+    {
+      "name": "mHindLimb4Right",
+      "parent": "mHindLimb3Right",
+      "role": "helper",
+      "aliases": [
+        "avatar_mHindLimb4Right"
+      ],
+      "position": [
+        0.112,
+        0,
+        -0.061
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "pivot": [
+        0.112,
+        0,
+        -0.061
+      ],
+      "support": "extended",
+      "group": "Limb"
     }
   ],
   "collision_volumes": []
