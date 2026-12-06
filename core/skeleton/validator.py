@@ -15,12 +15,10 @@ def validate_profile(profile: SkeletonProfile) -> list[str]:
         errors.append("version must not be empty")
     if profile.profile_kind not in VALID_KINDS:
         errors.append(f"unsupported profile_kind: {profile.profile_kind}")
-
     names = [bone.name for bone in profile.bones]
     if len(names) != len(set(names)):
         errors.append("bone names must be unique")
     name_set = set(names)
-
     for bone in profile.bones:
         if not bone.name.strip():
             errors.append("bone name must not be empty")
@@ -32,10 +30,10 @@ def validate_profile(profile: SkeletonProfile) -> list[str]:
             errors.append(f"{bone.name}: bone cannot parent itself")
         if bone.bind_matrix is not None and len(bone.bind_matrix) != 16:
             errors.append(f"{bone.name}: bind_matrix must contain 16 values")
-        if bone.joint_position is not None and len(bone.joint_position) != 3:
-            errors.append(f"{bone.name}: joint_position must contain 3 values")
-
-    # Detect cycles without assuming input order.
+        for key in ("position", "rotation", "scale", "pivot", "joint_position"):
+            value = getattr(bone, key)
+            if value is not None and len(value) != 3:
+                errors.append(f"{bone.name}: {key} must contain 3 values")
     parent_map = {b.name: b.parent for b in profile.bones}
     for start in name_set:
         seen: set[str] = set()
@@ -46,13 +44,15 @@ def validate_profile(profile: SkeletonProfile) -> list[str]:
                 break
             seen.add(node)
             node = parent_map[node]
-
-    unknown_allowed = set(profile.allowed_bones) - name_set
-    unknown_collision = set(profile.collision_bones) - name_set
+    unknown_allowed = set(profile.allowed_bones) - name_set - set(profile.all_collision_bones)
     if unknown_allowed:
         errors.append(f"allowed_bones contains unknown names: {sorted(unknown_allowed)}")
-    if unknown_collision:
-        errors.append(f"collision_bones contains unknown names: {sorted(unknown_collision)}")
+    collision_names = [v.name for v in profile.collision_volumes]
+    if len(collision_names) != len(set(collision_names)):
+        errors.append("collision volume names must be unique")
+    for volume in profile.collision_volumes:
+        if volume.parent_bone not in name_set:
+            errors.append(f"{volume.name}: unknown parent bone {volume.parent_bone}")
     if profile.max_influences_per_vertex < 1:
         errors.append("max_influences_per_vertex must be >= 1")
     if profile.max_bones_per_mesh is not None and profile.max_bones_per_mesh < 1:

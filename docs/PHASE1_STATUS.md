@@ -1,22 +1,30 @@
 # Phase 1 — Skeleton Foundation
 
-## Implemented in this branch
+## Implemented
 
-- Versioned, JSON-backed skeleton profile model.
-- Explicit separation of animation, collision, and helper bone roles.
-- Parent hierarchy, duplicate-name, cycle, bind-matrix, and joint-position validation.
-- Per-vertex weight validation: permitted bone names, finite/non-negative weights, influence count, normalized sums, zero-weight vertices.
-- Optional per-mesh bone-count limit is profile data, not a hard-coded global assumption.
-- Synthetic fixtures only; no third-party avatar/body mesh is redistributed.
+- Versioned JSON skeleton profile model and parser.
+- Distinct data models for animation joints and fitted-mesh collision volumes.
+- Importer for Linden Lab `avatar_skeleton.xml`, using Python standard-library XML parsing.
+- Retains joint names, aliases, hierarchy, support class, groups, local position/rotation/scale/pivot, and collision-volume transforms.
+- Structural validation: duplicate names, unknown parents, cycles, malformed transforms, duplicate collision volumes.
+- Weight validation: allowed joint names, finite/non-negative values, influence count, normalized sums, zero-weight vertices, and configurable per-mesh joint limit.
+- Synthetic and tiny XML fixtures; no avatar body mesh is redistributed.
 
-## Important accuracy boundary
+## Official source and constraints
 
-The checked-in fixture is intentionally synthetic and is **not** presented as an official Second Life skeleton. Official SL Standard/Bento joint definitions, fitted-mesh collision volumes, bind transforms, and upload limits must be imported from a pinned, license-reviewed source before a profile is marked production-ready. In particular, the often-quoted 110-bone and 65,536-vertex limits are not hard-coded here; their exact scope must be verified against current viewer/uploader behavior and authoritative documentation.
+The importer targets the official Second Life Viewer file:
+`indra/newview/character/avatar_skeleton.xml` from `secondlife/viewer`, pinned for the initial integration to revision `dafb28b207a4c0f96235a3789f289d5c843025a2`. The upstream repository is LGPL-2.1; preserve its license/provenance when distributing derived skeleton data.
 
-## Next Phase 1 tasks
+The fetched upstream XML declares 133 bones and 26 collision volumes. This is why the 110-joint upload limit must be validated per exported mesh, not against the total skeleton. The importer sets 110 as a configurable profile default based on Linden Lab's Bento guidance; keep this setting versioned and re-check uploader behavior.
 
-1. Pin authoritative Second Life viewer skeleton source revision and record file-level provenance/license.
-2. Add importers for the source skeleton XML and Bento extensions.
-3. Add official Standard/Bento/Fitted Mesh profiles generated from that pinned source.
-4. Add mesh-level influence aggregation and format/export validation.
-5. Add CI and Windows package smoke tests.
+References:
+- https://github.com/secondlife/viewer/blob/dafb28b207a4c0f96235a3789f289d5c843025a2/indra/newview/character/avatar_skeleton.xml
+- https://community.secondlife.com/knowledgebase/english/enhanced-skeleton-project-bento-r773/
+- https://wiki.secondlife.com/wiki/Mesh/Rigging_Fitted_Mesh
+
+## Remaining Phase 1 work
+
+1. Generate and check in official Standard/Bento/Fitted Mesh profile JSON from a license-reviewed pinned source.
+2. Add DAE skin-controller parsing and mesh-level joint aggregation.
+3. Validate LOD vertex count and material constraints against current uploader behavior.
+4. Add CI, Windows packaging, and golden fixtures from legally distributable test assets.
