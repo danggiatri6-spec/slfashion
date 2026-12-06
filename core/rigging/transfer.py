@@ -65,6 +65,64 @@ def _closest_point_triangle(p, a, b, c):
 def _cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
 def _distance_sq(a,b): return sum((a[i]-b[i])**2 for i in range(3))
 
+@dataclass(frozen=True)
+class _TransferFace:
+    index: int
+    triangle: Triangle
+    a: tuple[float, float, float]
+    b: tuple[float, float, float]
+    c: tuple[float, float, float]
+    bounds_min: tuple[float, float, float]
+    bounds_max: tuple[float, float, float]
+    centroid: tuple[float, float, float]
+
+@dataclass(frozen=True)
+class _TransferBVHNode:
+    bounds_min: tuple[float, float, float]
+    bounds_max: tuple[float, float, float]
+    faces: tuple[_TransferFace, ...] = ()
+    left: "_TransferBVHNode | None" = None
+    right: "_TransferBVHNode | None" = None
+
+def _point_aabb_distance_sq(point, lo, hi):
+    return sum((lo[i]-point[i] if point[i]<lo[i] else point[i]-hi[i] if point[i]>hi[i] else 0.0)**2 for i in range(3))
+
+def _build_transfer_bvh(faces, leaf_size=8):
+    lo=tuple(min(face.bounds_min[i] for face in faces) for i in range(3))
+    hi=tuple(max(face.bounds_max[i] for face in faces) for i in range(3))
+    if len(faces)<=leaf_size:
+        return _TransferBVHNode(lo,hi,faces=tuple(faces))
+    axis=max(range(3),key=lambda i:hi[i]-lo[i])
+    ordered=sorted(faces,key=lambda face:face.centroid[axis])
+    middle=len(ordered)//2
+    return _TransferBVHNode(lo,hi,
+        left=_build_transfer_bvh(tuple(ordered[:middle]),leaf_size),
+        right=_build_transfer_bvh(tuple(ordered[middle:]),leaf_size))
+
+def _nearest_transfer_triangle(point, root, source_vertices):
+    """Exact branch-and-bound nearest triangle query; returns d2, face, barycentrics."""
+    best_d2=float("inf")
+    best=None
+    def visit(node):
+        nonlocal best_d2,best
+        if _point_aabb_distance_sq(point,node.bounds_min,node.bounds_max)>best_d2:
+            return
+        if node.faces:
+            for face in node.faces:
+                closest,bary=_closest_point_triangle(point,face.a,face.b,face.c)
+                d2=_distance_sq(point,closest)
+                if d2<best_d2 or (d2==best_d2 and (best is None or face.index<best[0].index)):
+                    best_d2=d2
+                    best=(face,bary)
+            return
+        children=[child for child in (node.left,node.right) if child is not None]
+        children.sort(key=lambda child:_point_aabb_distance_sq(point,child.bounds_min,child.bounds_max))
+        for child in children:
+            if _point_aabb_distance_sq(point,child.bounds_min,child.bounds_max)<=best_d2:
+                visit(child)
+    visit(root)
+    return best_d2,best
+
 def _validate_inputs(source_vertices, source_triangles, source_weights, target_vertices, profile):
     if len(source_vertices)!=len(source_weights): raise WeightTransferError("source vertex and weight counts differ")
     if not source_vertices or not source_triangles: raise WeightTransferError("source surface must contain vertices and triangles")
@@ -92,21 +150,24 @@ def transfer_skin_weights(source_vertices: Sequence[Vec3], source_triangles: Seq
     if not isfinite(min_weight) or min_weight<0: raise ValueError("min_weight must be finite and >= 0")
     valid=[]
     for index,tri in enumerate(source_triangles):
-        a,b,c=(source_vertices[int(i)] for i in tri)
-        if _dot(_cross(_sub(b,a),_sub(c,a)),_cross(_sub(b,a),_sub(c,a)))>1e-30:
-            valid.append((index,tri))
+        a,b,c=(tuple(float(x) for x in source_vertices[int(i)]) for i in tri)
+        cross=_cross(_sub(b,a),_sub(c,a))
+        if _dot(cross,cross)>1e-30:
+            points=(a,b,c)
+            valid.append(_TransferFace(index,tuple(int(i) for i in tri),a,b,c,
+                tuple(min(p[axis] for p in points) for axis in range(3)),
+                tuple(max(p[axis] for p in points) for axis in range(3)),
+                tuple(sum(p[axis] for p in points)/3.0 for axis in range(3))))
     if not valid: raise WeightTransferError("source surface contains no non-degenerate triangles")
+    tree=_build_transfer_bvh(tuple(valid))
     permitted=profile.allowed_bones or profile.animation_bones
     limit=profile.max_influences_per_vertex
     if limit<1: raise WeightTransferError("profile influence limit must be >= 1")
     output=[]; distances=[]; selected=[]
     for target_index,point in enumerate(target_vertices):
-        best=None
-        for triangle_index,tri in valid:
-            closest,bary=_closest_point_triangle(point,*(source_vertices[int(v)] for v in tri))
-            d2=_distance_sq(point,closest)
-            if best is None or d2<best[0]: best=(d2,triangle_index,tri,bary)
-        d2,triangle_index,tri,bary=best
+        d2,nearest=_nearest_transfer_triangle(point,tree,source_vertices)
+        face,bary=nearest
+        triangle_index,tri=face.index,face.triangle
         distance=sqrt(d2)
         if max_distance is not None and distance>max_distance:
             raise WeightTransferError(f"target vertex {target_index} is {distance:.6g} units from source surface (maximum {max_distance:.6g})")

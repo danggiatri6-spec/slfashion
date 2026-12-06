@@ -27,3 +27,33 @@ def test_exact_results_do_not_depend_on_scipy_presence(monkeypatch):
     r=transfer_skin_weights([(0,0,0),(1,0,0),(0,1,0)],[(0,1,2)],
       [{"mPelvis":1.}]*3,[(.2,.2,.1)],PROFILE,candidate_triangles=1)
     assert r.source_triangles==(0,)
+
+
+def test_bvh_matches_exhaustive_exact_nearest_triangle_search():
+    from core.rigging.transfer import _closest_point_triangle, _distance_sq
+    vertices = [
+        (0., 0., 0.), (2., 0., 0.), (0., 2., 0.),
+        (100., 100., 0.), (102., 100., 0.), (100., 102., 0.),
+        (0., 0., 5.), (2., 0., 5.), (0., 2., 5.),
+    ]
+    triangles = [(0, 1, 2), (3, 4, 5), (6, 7, 8)]
+    weights = [{"mPelvis": 1.}] * 9
+    targets = [(0.4, 0.4, 4.7), (101., 101., 0.2), (20., 20., 3.)]
+    result = transfer_skin_weights(vertices, triangles, weights, targets, PROFILE)
+    expected = []
+    for point in targets:
+        candidates = []
+        for index, tri in enumerate(triangles):
+            q, _ = _closest_point_triangle(point, *(vertices[i] for i in tri))
+            candidates.append((_distance_sq(point, q), index))
+        expected.append(min(candidates)[1])
+    assert result.source_triangles == tuple(expected)
+
+
+def test_bvh_tie_breaks_to_lowest_original_triangle_index():
+    vertices = [(0.,0.,0.), (1.,0.,0.), (0.,1.,0.),
+                (0.,0.,0.), (1.,0.,0.), (0.,1.,0.)]
+    triangles = [(0,1,2),(3,4,5)]
+    result = transfer_skin_weights(vertices, triangles,
+        [{"mPelvis":1.}]*6, [(0.2,0.2,0.1)], PROFILE)
+    assert result.source_triangles == (0,)
