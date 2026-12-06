@@ -12,8 +12,8 @@ from pathlib import Path
 
 from core.xml_safe import parse_xml_file
 from core.export.collada_coordinates import collada_matrix_to_sl
-from .collada_mesh import ColladaMesh, parse_collada_meshes
-from .collada_skin import ColladaSkin, parse_collada_skins, validate_skin_geometry_links
+from core.export.collada_mesh import ColladaMesh, parse_collada_meshes
+from core.export.collada_skin import ColladaSkin, parse_collada_skins, validate_skin_geometry_links
 
 
 IDENTITY = (1.0, 0.0, 0.0, 0.0,
