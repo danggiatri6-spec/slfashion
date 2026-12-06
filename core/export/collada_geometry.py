@@ -1,16 +1,13 @@
 """COLLADA geometry vertex-count inspection and per-LOD limits."""
 from __future__ import annotations
-
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
-
+from core.xml_safe import parse_xml_file
 
 @dataclass(frozen=True)
 class ColladaGeometryCount:
     geometry_id: str
     vertex_count: int
-
 
 @dataclass(frozen=True)
 class GeometryLimitIssue:
@@ -18,14 +15,12 @@ class GeometryLimitIssue:
     code: str
     message: str
 
-
 def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
-
 def parse_collada_geometry_vertex_counts(path: str | Path) -> list[ColladaGeometryCount]:
-    root = ET.parse(path).getroot()
-    result: list[ColladaGeometryCount] = []
+    root = parse_xml_file(path)
+    result = []
     for geometry in (e for e in root.iter() if _local(e.tag) == "geometry"):
         mesh = next((e for e in geometry if _local(e.tag) == "mesh"), None)
         if mesh is None:
@@ -37,8 +32,7 @@ def parse_collada_geometry_vertex_counts(path: str | Path) -> list[ColladaGeomet
         position = next((e for e in vertices if _local(e.tag) == "input" and e.get("semantic") == "POSITION"), None)
         if position is None:
             raise ValueError(f"Geometry {geometry.get('id')} has no POSITION input")
-        source_id = (position.get("source") or "").lstrip("#")
-        source = sources.get(source_id)
+        source = sources.get((position.get("source") or "").lstrip("#"))
         if source is None:
             raise ValueError(f"Geometry {geometry.get('id')} references missing POSITION source")
         accessor = next((e for e in source.iter() if _local(e.tag) == "accessor"), None)
@@ -50,17 +44,9 @@ def parse_collada_geometry_vertex_counts(path: str | Path) -> list[ColladaGeomet
         result.append(ColladaGeometryCount(geometry.get("id", ""), count))
     return result
 
-
-def validate_lod_vertex_counts(
-    geometries: list[ColladaGeometryCount], *, max_vertices_per_lod: int = 65536
-) -> list[GeometryLimitIssue]:
+def validate_lod_vertex_counts(geometries: list[ColladaGeometryCount], *, max_vertices_per_lod: int = 65536):
     if max_vertices_per_lod < 1:
         raise ValueError("max_vertices_per_lod must be >= 1")
-    return [
-        GeometryLimitIssue(
-            geometry.geometry_id, "lod_vertex_limit",
-            f"LOD has {geometry.vertex_count} vertices; limit is {max_vertices_per_lod}",
-        )
-        for geometry in geometries
-        if geometry.vertex_count > max_vertices_per_lod
-    ]
+    return [GeometryLimitIssue(g.geometry_id, "lod_vertex_limit",
+            f"LOD has {g.vertex_count} vertices; limit is {max_vertices_per_lod}")
+            for g in geometries if g.vertex_count > max_vertices_per_lod]
