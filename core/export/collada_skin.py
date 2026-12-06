@@ -20,6 +20,7 @@ IDENTITY_MATRIX = (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
 @dataclass(frozen=True)
 class ColladaSkin:
     controller_id: str
+    source_geometry_id: str
     joints: tuple[str, ...]
     vertices: tuple[Mapping[str, float], ...]
     bind_shape_matrix: tuple[float, ...] | None
@@ -81,6 +82,9 @@ def parse_collada_skins(path: str | Path, profile: SkeletonProfile) -> list[Coll
         if not skin_nodes:
             continue
         skin = skin_nodes[0]
+        source_geometry_id=(skin.get("source") or "").lstrip("#")
+        if not source_geometry_id:
+            raise ValueError(f"Controller {controller.get('id')} skin has no source geometry")
         sources = {s.get("id"): s for s in _children(skin, "source") if s.get("id")}
         joints_node = _one(skin, "joints")
         joint_inputs = _children(joints_node, "input")
@@ -154,5 +158,17 @@ def parse_collada_skins(path: str | Path, profile: SkeletonProfile) -> list[Coll
             if len(matrix) != 16 or not all(isfinite(v) for v in matrix):
                 raise ValueError("bind_shape_matrix must contain 16 finite values")
             matrix = _collada_matrix_to_row_major(matrix)
-        skins.append(ColladaSkin(controller.get("id", ""), joints, tuple(vertices), matrix, tuple(issues), inverse_bind))
+        skins.append(ColladaSkin(controller.get("id", ""), source_geometry_id, joints, tuple(vertices), matrix, tuple(issues), inverse_bind))
     return skins
+
+
+def validate_skin_geometry_links(meshes, skins):
+    """Validate controller source references and per-position weight cardinality."""
+    by_id={mesh.geometry_id:mesh for mesh in meshes}
+    for skin in skins:
+        mesh=by_id.get(skin.source_geometry_id)
+        if mesh is None:
+            raise ValueError(f"Controller {skin.controller_id} references missing geometry {skin.source_geometry_id}")
+        if len(skin.vertices)!=len(mesh.positions):
+            raise ValueError(f"Controller {skin.controller_id} weighted vertex count does not match geometry {mesh.geometry_id}")
+    return True

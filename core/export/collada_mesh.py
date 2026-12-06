@@ -96,6 +96,9 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
         positions=tuple(tuple(r[:3]) for r in pos_records)
         normal_sources={}; uv_sources={}; render_map={}; render_pos=[]; render_norm=[]; render_uv={}
         render_tris=[]; geom_tris=[]; uv_sets=set()
+        for child in mesh:
+            if _local(child.tag) in {"lines","linestrips","trifans","tristrips","polygons"}:
+                raise ValueError(f"Unsupported COLLADA primitive <{_local(child.tag)}>")
         for primitive in (e for e in mesh if _local(e.tag) in {"triangles","polylist"}):
             parsed=[]; offsets=[]
             for inp in _children(primitive,"input"):
@@ -104,7 +107,20 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
                 offsets.append(off)
                 if sem=="VERTEX":
                     if sid!=vertices.get("id"): raise ValueError("primitive VERTEX references unknown vertices element")
-                    parsed.append((sem,off,None,None))
+                    for nested in _children(vertices,"input"):
+                        nested_sem=nested.get("semantic"); nested_sid=(nested.get("source") or "").lstrip("#")
+                        if nested_sem=="POSITION":
+                            if nested_sid!=pos_sid: raise ValueError("vertices POSITION source changed unexpectedly")
+                            parsed.append(("POSITION",off,nested_sid,None))
+                        elif nested_sem=="NORMAL":
+                            if nested_sid not in sources: raise ValueError("vertices references missing NORMAL source")
+                            normal_sources[nested_sid]=_float_source(sources[nested_sid])
+                            parsed.append(("NORMAL",off,nested_sid,None))
+                        elif nested_sem=="TEXCOORD":
+                            if nested_sid not in sources: raise ValueError("vertices references missing TEXCOORD source")
+                            nested_set=int(nested.get("set","0"))
+                            uv_sources[(nested_set,nested_sid)]=_float_source(sources[nested_sid])
+                            uv_sets.add(nested_set); parsed.append(("TEXCOORD",off,nested_sid,nested_set))
                 elif sem=="NORMAL":
                     if sid not in sources: raise ValueError("primitive references missing NORMAL source")
                     normal_sources[sid]=_float_source(sources[sid]); parsed.append((sem,off,sid,None))
@@ -131,7 +147,7 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
                 if any(n<3 for n in counts) or sum(counts)!=len(rows): raise ValueError("polylist vcount does not match index data")
                 polys=[]; cursor=0
                 for n in counts: polys.append(rows[cursor:cursor+n]); cursor+=n
-            poff=next(off for sem,off,_,_ in parsed if sem=="VERTEX")
+            poff=next(off for sem,off,_,_ in parsed if sem=="POSITION")
             for poly in polys:
                 pidx=[r[poff] for r in poly]
                 if any(i<0 or i>=len(positions) for i in pidx): raise ValueError("POSITION index out of range")
@@ -142,7 +158,9 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
                         row=poly[ci]; pindex=row[poff]; normal_value=None; uv_values={}
                         for sem,off,sid,set_id in parsed:
                             idx=row[off]
-                            if sem=="NORMAL":
+                            if sem=="POSITION":
+                                continue
+                            elif sem=="NORMAL":
                                 recs=normal_sources[sid]
                                 if idx<0 or idx>=len(recs): raise ValueError("NORMAL index out of range")
                                 normal_value=recs[idx]
