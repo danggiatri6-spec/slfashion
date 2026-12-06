@@ -15,6 +15,7 @@ def validate_profile(profile: SkeletonProfile) -> list[str]:
         errors.append("version must not be empty")
     if profile.profile_kind not in VALID_KINDS:
         errors.append(f"unsupported profile_kind: {profile.profile_kind}")
+
     names = [bone.name for bone in profile.bones]
     if len(names) != len(set(names)):
         errors.append("bone names must be unique")
@@ -34,6 +35,7 @@ def validate_profile(profile: SkeletonProfile) -> list[str]:
             value = getattr(bone, key)
             if value is not None and len(value) != 3:
                 errors.append(f"{bone.name}: {key} must contain 3 values")
+
     parent_map = {b.name: b.parent for b in profile.bones}
     for start in name_set:
         seen: set[str] = set()
@@ -44,15 +46,26 @@ def validate_profile(profile: SkeletonProfile) -> list[str]:
                 break
             seen.add(node)
             node = parent_map[node]
-    unknown_allowed = set(profile.allowed_bones) - name_set - set(profile.all_collision_bones)
-    if unknown_allowed:
-        errors.append(f"allowed_bones contains unknown names: {sorted(unknown_allowed)}")
+
     collision_names = [v.name for v in profile.collision_volumes]
     if len(collision_names) != len(set(collision_names)):
         errors.append("collision volume names must be unique")
+    overlap = name_set.intersection(collision_names)
+    if overlap:
+        errors.append(f"collision volume names overlap animation/helper bones: {sorted(overlap)}")
     for volume in profile.collision_volumes:
+        if not volume.name.strip():
+            errors.append("collision volume name must not be empty")
         if volume.parent_bone not in name_set:
             errors.append(f"{volume.name}: unknown parent bone {volume.parent_bone}")
+        for key in ("position", "rotation", "scale", "end"):
+            value = getattr(volume, key)
+            if value is not None and len(value) != 3:
+                errors.append(f"{volume.name}: {key} must contain 3 values")
+
+    unknown_allowed = set(profile.allowed_bones) - name_set - set(profile.all_collision_bones)
+    if unknown_allowed:
+        errors.append(f"allowed_bones contains unknown names: {sorted(unknown_allowed)}")
     if profile.max_influences_per_vertex < 1:
         errors.append("max_influences_per_vertex must be >= 1")
     if profile.max_bones_per_mesh is not None and profile.max_bones_per_mesh < 1:
