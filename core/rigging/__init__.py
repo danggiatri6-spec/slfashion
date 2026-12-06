@@ -9,4 +9,7 @@ __all__ += ["WeightTransferError", "WeightTransferResult", "transfer_skin_weight
 from .skinning import SkinningError, identity_matrix, multiply_matrix, skin_vertices, transform_point
 
 __all__ += ["SkinningError", "identity_matrix", "multiply_matrix", "skin_vertices", "transform_point"]
-\nfrom .pose import build_bind_pose_matrices, build_joint_global_matrices, local_bone_matrix\n\n__all__ += ["build_bind_pose_matrices", "build_joint_global_matrices", "local_bone_matrix"]\n
+
+from .pose import build_bind_pose_matrices, build_joint_global_matrices, local_bone_matrix
+
+__all__ += ["build_bind_pose_matrices", "build_joint_global_matrices", "local_bone_matrix"]
