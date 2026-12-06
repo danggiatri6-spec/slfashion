@@ -88,3 +88,40 @@ def test_avatar_import_rejects_instance_node_instead_of_silently_dropping_rig(tm
     path.write_text(dae)
     with pytest.raises(ValueError, match="instance_node is not supported yet"):
         parse_collada_avatar(path, PROFILE)
+
+
+
+def test_avatar_report_lists_controller_instance_and_bind_data(tmp_path):
+    from core.importers.collada_avatar import avatar_validation_report
+
+    dae = """<COLLADA><library_geometries><geometry id="body"><mesh>
+      <source id="pos"><float_array id="pa" count="9">0 0 0 1 0 0 0 1 0</float_array>
+        <technique_common><accessor count="3" stride="3"/></technique_common></source>
+      <vertices id="verts"><input semantic="POSITION" source="#pos"/></vertices>
+      <triangles count="1"><input semantic="VERTEX" source="#verts"/><p>0 1 2</p></triangles>
+    </mesh></geometry></library_geometries>
+    <library_controllers><controller id="skin"><skin source="#body">
+      <bind_shape_matrix>1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</bind_shape_matrix>
+      <source id="joints"><Name_array id="ja" count="1">root</Name_array></source>
+      <source id="weights"><float_array id="wa" count="1">1</float_array></source>
+      <joints><input semantic="JOINT" source="#joints"/></joints>
+      <vertex_weights count="3"><input semantic="JOINT" source="#joints" offset="0"/>
+        <input semantic="WEIGHT" source="#weights" offset="1"/>
+        <vcount>1 1 1</vcount><v>0 0 0 0 0 0</v></vertex_weights>
+    </skin></controller></library_controllers>
+    <library_visual_scenes><visual_scene id="Scene">
+      <node id="root-node" sid="root" type="JOINT"/>
+      <node id="garment"><instance_controller url="#skin"><skeleton>#root-node</skeleton></instance_controller></node>
+    </visual_scene></library_visual_scenes>
+    <scene><instance_visual_scene url="#Scene"/></scene></COLLADA>"""
+    path = tmp_path / "report.dae"
+    path.write_text(dae)
+    avatar = parse_collada_avatar(path, PROFILE)
+    report = avatar_validation_report(avatar)
+    assert report["controller_count"] == 1
+    assert report["controllers"][0]["controller_id"] == "skin"
+    assert report["controllers"][0]["instance_count"] == 1
+    assert report["controllers"][0]["joint_count"] == 1
+    assert report["controllers"][0]["inverse_bind_matrix_count"] == 0
+    assert report["controllers"][0]["has_bind_shape_matrix"] is True
+    assert report["controllers"][0]["geometry_id"] == "body"

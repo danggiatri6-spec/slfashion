@@ -287,3 +287,44 @@ def parse_collada_avatar(path: str | Path, profile) -> ColladaAvatar:
                 )
     return ColladaAvatar(meshes, skins, tuple(nodes), tuple(instances),
                          unit_meter, up_axis, visual_scene_id)
+
+
+
+def avatar_validation_report(avatar: ColladaAvatar) -> dict:
+    """Return a deterministic structural report for an imported avatar DAE.
+
+    This report deliberately does not claim bind-pose correctness: checking that
+    requires evaluating the mesh/controller/joint transforms in a common space.
+    """
+    instances_by_controller = {}
+    for instance in avatar.instances:
+        if instance.kind == "controller":
+            instances_by_controller.setdefault(instance.target_id, []).append(instance)
+    mesh_by_id = {mesh.geometry_id: mesh for mesh in avatar.meshes}
+    controllers = []
+    for skin in avatar.skins:
+        instances = instances_by_controller.get(skin.controller_id, [])
+        mesh = mesh_by_id.get(skin.source_geometry_id)
+        controllers.append({
+            "controller_id": skin.controller_id,
+            "geometry_id": skin.source_geometry_id,
+            "vertex_count": len(mesh.positions) if mesh is not None else None,
+            "joint_count": len(skin.joints),
+            "inverse_bind_matrix_count": len(skin.inverse_bind_matrices),
+            "has_bind_shape_matrix": skin.bind_shape_matrix is not None,
+            "instance_count": len(instances),
+            "skeleton_roots": [root for instance in instances
+                               for root in instance.skeleton_roots],
+            "weight_issue_count": len(skin.issues),
+        })
+    return {
+        "visual_scene_id": avatar.visual_scene_id,
+        "unit_meter": avatar.unit_meter,
+        "up_axis": avatar.up_axis,
+        "mesh_count": len(avatar.meshes),
+        "controller_count": len(avatar.skins),
+        "scene_node_count": len(avatar.nodes),
+        "joint_node_count": sum(node.node_type == "JOINT" for node in avatar.nodes),
+        "instance_count": len(avatar.instances),
+        "controllers": controllers,
+    }
