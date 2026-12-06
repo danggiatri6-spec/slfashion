@@ -437,6 +437,12 @@ def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices
             if parent_name and parent_name not in bone_by_name:
                 raise ValueError(f"bone {current} has unknown parent {parent_name}")
             current = parent_name
+    missing_bind = included - set(joint_local_matrices)
+    if missing_bind:
+        raise ValueError(
+            f"missing explicit local bind matrices for joints/ancestors: {sorted(missing_bind)}")
+    for name in included:
+        _matrix_to_collada_values(joint_local_matrices[name])
     children = {name: [] for name in included}
     roots = []
     for name in included:
@@ -458,9 +464,7 @@ def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices
         node = ET.SubElement(parent_element, _tag("node"), {
             "id": name, "sid": name, "name": name, "type": "JOINT"})
         ET.SubElement(node, _tag("matrix")).text = _numbers(
-            _matrix_to_collada_values(joint_local_matrices.get(name, (
-                1., 0., 0., 0., 0., 1., 0., 0.,
-                0., 0., 1., 0., 0., 0., 0., 1.))))
+            _matrix_to_collada_values(joint_local_matrices[name]))
         for child in children[name]:
             append_joint(node, child)
         return node
