@@ -1,6 +1,9 @@
 import pytest
 from core.export.collada_skin import parse_collada_skins
-from tests.test_collada_skin import _profile
+from core.skeleton import Bone, SkeletonProfile
+
+def _profile():
+    return SkeletonProfile("test", "1", "test", (Bone("root"),), max_bones_per_mesh=1, max_influences_per_vertex=4, allowed_bones=frozenset({"root"}))
 
 def test_accessor_stride_zero_is_rejected_before_default_count_division(tmp_path):
     p=tmp_path/"zero-stride.dae"
