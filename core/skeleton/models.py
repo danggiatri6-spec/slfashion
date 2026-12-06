@@ -30,8 +30,6 @@ class Bone:
             value = data.get(key)
             if value is None:
                 return None
-            if len(value) != size:
-                raise ValueError(f"{key} must contain {size} values")
             return tuple(float(v) for v in value)
         aliases = data.get("aliases", ())
         if isinstance(aliases, str):
