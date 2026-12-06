@@ -45,8 +45,11 @@ def test_skin_writer_rejects_missing_inverse_bind_matrices():
 
 def test_skin_writer_rejects_unknown_joint():
     import pytest
+    identity = (1., 0., 0., 0., 0., 1., 0., 0.,
+                0., 0., 1., 0., 0., 0., 0., 1.)
     skin = ColladaSkin("bad-skin", "body", ("mPelvis",),
-                       ({"mMissing": 1.0}, {}, {}), None)
+                       ({"mMissing": 1.0}, {}, {}), None,
+                       inverse_bind_matrices=(identity,))
     with pytest.raises(ValueError, match="undeclared joint"):
         serialize_collada_skinned_geometry([_mesh()], [skin])
 
