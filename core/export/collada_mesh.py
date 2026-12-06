@@ -31,8 +31,12 @@ def _float_source(source):
     accessor=next((e for e in source.iter() if _local(e.tag)=="accessor"),None)
     stride=int(accessor.get("stride","1")) if accessor is not None else 1
     offset=int(accessor.get("offset","0")) if accessor is not None else 0
+    if stride<1 or offset<0:
+        raise ValueError("Invalid source accessor stride/offset")
     count=int(accessor.get("count",str(max(0,(len(values)-offset)//stride)))) if accessor is not None else len(values)
-    if stride<1 or offset<0 or count<0 or offset+count*stride>len(values):
+    if int(array.get("count",str(len(values)))) != len(values):
+        raise ValueError("float_array declared count does not match its data")
+    if count<0 or offset+count*stride>len(values):
         raise ValueError(f"Source {source.get('id')} has invalid accessor bounds")
     return tuple(tuple(values[offset+i*stride:offset+(i+1)*stride]) for i in range(count))
 
@@ -99,6 +103,9 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
         for child in mesh:
             if _local(child.tag) in {"lines","linestrips","trifans","tristrips","polygons"}:
                 raise ValueError(f"Unsupported COLLADA primitive <{_local(child.tag)}>")
+        for child in mesh:
+            if _local(child.tag) in {"lines","linestrips","trifans","tristrips","polygons"}:
+                raise ValueError("Unsupported COLLADA primitive: " + _local(child.tag))
         for primitive in (e for e in mesh if _local(e.tag) in {"triangles","polylist"}):
             parsed=[]; offsets=[]
             for inp in _children(primitive,"input"):
@@ -128,7 +135,7 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
                     if sid not in sources: raise ValueError("primitive references missing TEXCOORD source")
                     set_id=int(inp.get("set","0")); uv_sources[(set_id,sid)]=_float_source(sources[sid])
                     uv_sets.add(set_id); parsed.append((sem,off,sid,set_id))
-            if not any(x[0]=="VERTEX" for x in parsed): raise ValueError("primitive requires VERTEX input")
+            if not any(x[0]=="POSITION" for x in parsed): raise ValueError("primitive requires VERTEX input")
             stride=max(offsets,default=-1)+1
             pnode=next(iter(_children(primitive,"p")),None)
             if pnode is None: raise ValueError("primitive has no p index list")
@@ -174,7 +181,7 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
                             for set_id in sorted(uv_sets): render_uv.setdefault(set_id,[]).append(uv_values.get(set_id))
                         render_tri.append(render_map[key])
                     render_tris.append(tuple(render_tri)); geom_tris.append(tuple(pidx[i] for i in local_tri))
-        texcoords=tuple((sid,tuple(rec for (set_id,_),records in uv_sources.items() if set_id==sid for rec in records)) for sid in sorted(uv_sets))
+        texcoords=tuple((set_id,source_id,records) for (set_id,source_id),records in sorted(uv_sources.items()))
         results.append(ColladaMesh(geometry.get("id",""),positions,tuple(geom_tris),tuple(render_pos),tuple(render_tris),
             tuple(next(k[0] for k,v in render_map.items() if v==i) for i in range(len(render_pos))),
             tuple(render_norm),texcoords,tuple((sid,tuple(vals)) for sid,vals in sorted(render_uv.items())),unit,up))

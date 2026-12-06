@@ -83,8 +83,6 @@ def parse_collada_skins(path: str | Path, profile: SkeletonProfile) -> list[Coll
             continue
         skin = skin_nodes[0]
         source_geometry_id=(skin.get("source") or "").lstrip("#")
-        if not source_geometry_id:
-            raise ValueError(f"Controller {controller.get('id')} skin has no source geometry")
         sources = {s.get("id"): s for s in _children(skin, "source") if s.get("id")}
         joints_node = _one(skin, "joints")
         joint_inputs = _children(joints_node, "input")
