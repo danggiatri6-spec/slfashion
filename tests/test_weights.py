@@ -15,7 +15,7 @@ def test_valid_vertex_weights():
 def test_invalid_weights_are_reported():
     profile = load_profile(PROFILE)
     issues = validate_mesh_weights([
-        {"mPelvis": -0.2, "mTorso": 0.2, "mChest": 0.2, "badBone": 0.8},
+        {"mPelvis": -0.2, "mTorso": 0.2, "mChest": 0.2, "badBone": 0.4},
         {}
     ], profile)
     codes = {issue.code for issue in issues}
