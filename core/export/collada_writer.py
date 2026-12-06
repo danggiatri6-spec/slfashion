@@ -142,7 +142,7 @@ def _matrix_to_collada_values(matrix):
     if len(matrix) != 16 or not all(isfinite(float(v)) for v in matrix):
         raise ValueError("skin matrices must contain 16 finite values")
     # Internal matrices are row-major; COLLADA matrix text is column-major.
-    return tuple(float(matrix[r + 4 * c]) for c in range(4) for r in range(4))
+    return tuple(float(matrix[r * 4 + c]) for c in range(4) for r in range(4))
 
 
 def _append_skin_controller(root, skin, position_count):
