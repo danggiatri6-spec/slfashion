@@ -240,6 +240,12 @@ def parse_collada_avatar(path: str | Path, profile) -> ColladaAvatar:
                 instances.append(ColladaSceneInstance("geometry", target, node_path, world))
             elif tag == "node":
                 visit(child, world, node_path)
+            elif tag == "instance_node":
+                target = (child.get("url") or "").lstrip("#")
+                raise ValueError(
+                    "COLLADA instance_node is not supported yet; "
+                    f"cannot safely expand reference {target!r}"
+                )
         # Nodes nested through <node> are visited exactly once above.
 
     for node in _children(active_scene, "node"):

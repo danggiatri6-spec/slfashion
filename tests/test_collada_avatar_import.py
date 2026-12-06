@@ -74,3 +74,17 @@ def test_avatar_import_rejects_duplicate_ids(tmp_path):
     path.write_text(dae)
     with pytest.raises(ValueError, match="Duplicate COLLADA id"):
         parse_collada_avatar(path, PROFILE)
+
+
+
+def test_avatar_import_rejects_instance_node_instead_of_silently_dropping_rig(tmp_path):
+    dae = """<COLLADA><library_nodes><node id="shared-rig">
+      <node id="root-node" sid="root" type="JOINT"/>
+    </node></library_nodes><library_visual_scenes><visual_scene id="s">
+      <node id="actor"><instance_node url="#shared-rig"/></node>
+    </visual_scene></library_visual_scenes>
+    <scene><instance_visual_scene url="#s"/></scene></COLLADA>"""
+    path = tmp_path / "instance-node.dae"
+    path.write_text(dae)
+    with pytest.raises(ValueError, match="instance_node is not supported yet"):
+        parse_collada_avatar(path, PROFILE)
