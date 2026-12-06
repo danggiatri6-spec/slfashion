@@ -25,11 +25,14 @@ def test_coplanar_edge_touch_option():
     assert run(gv,gf,bv,bf,True).intersection_pairs == ((0,0),)
     assert run(gv,gf,bv,bf,False).passed
 
-def test_degenerate_triangles_are_skipped():
+def test_degenerate_triangles_are_skipped_and_empty_surface_is_unverifiable():
     r = run([(0,0,0),(1,0,0),(0,1,0)], [(0,1,2)],
             [(0,0,0),(1,0,0),(2,0,0)], [(0,1,2)])
-    assert r.passed
+    assert not r.passed
     assert r.tested_garment_triangle_count == 1
+    assert r.candidate_pair_count == 0
+    assert r.intersection_pairs == ()
+    assert "no non-degenerate triangles" in r.issues[0]
 
 def test_bad_indices_and_leaf_size():
     with pytest.raises(ValueError, match="invalid indices"):
