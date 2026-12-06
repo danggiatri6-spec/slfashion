@@ -53,3 +53,43 @@ def test_declared_joint_palette_limit_is_checked(tmp_path: Path):
     path.write_text(dae, encoding="utf-8")
     issues = parse_collada_skins(path, profile)[0].issues
     assert any(issue.code == "too_many_declared_joints" for issue in issues)
+
+
+def test_inverse_bind_matrices_are_parsed_with_accessor_stride_and_column_major_order(tmp_path: Path):
+    identity = "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+    inverse_translation = "1 0 0 0 0 1 0 0 0 0 1 0 -2 0 0 1"
+    matrices = f"""<source id="ibm"><float_array id="ibm-array" count="34">{identity} 99 {inverse_translation} 99</float_array>
+      <technique_common><accessor source="#ibm-array" count="2" offset="0" stride="17"/></technique_common></source>"""
+    dae = f"""<COLLADA><controller id="x"><skin>
+      <source id="j"><Name_array count="2">root child</Name_array></source>
+      {matrices}
+      <source id="w"><float_array count="1">1</float_array></source>
+      <joints><input semantic="INV_BIND_MATRIX" source="#ibm"/>
+        <input semantic="JOINT" source="#j"/></joints>
+      <vertex_weights count="1"><input semantic="JOINT" source="#j" offset="0"/>
+        <input semantic="WEIGHT" source="#w" offset="1"/><vcount>1</vcount><v>0 0</v></vertex_weights>
+    </skin></controller></COLLADA>"""
+    path = tmp_path / "inverse-bind.dae"
+    path.write_text(dae, encoding="utf-8")
+    parsed = parse_collada_skins(path, _profile())[0]
+    assert len(parsed.inverse_bind_matrices) == 2
+    assert parsed.inverse_bind_matrices[0] == pytest.approx((1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1))
+    assert parsed.inverse_bind_matrices[1][3] == pytest.approx(-2)
+
+
+def test_inverse_bind_matrix_count_must_match_joint_palette(tmp_path: Path):
+    matrix = "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+    dae = f"""<COLLADA><controller id="x"><skin>
+      <source id="j"><Name_array count="2">root child</Name_array></source>
+      <source id="ibm"><float_array count="16">{matrix}</float_array>
+        <technique_common><accessor count="1" stride="16"/></technique_common></source>
+      <source id="w"><float_array count="1">1</float_array></source>
+      <joints><input semantic="JOINT" source="#j"/>
+        <input semantic="INV_BIND_MATRIX" source="#ibm"/></joints>
+      <vertex_weights count="1"><input semantic="JOINT" source="#j" offset="0"/>
+        <input semantic="WEIGHT" source="#w" offset="1"/><vcount>1</vcount><v>0 0</v></vertex_weights>
+    </skin></controller></COLLADA>"""
+    path = tmp_path / "bad-count.dae"
+    path.write_text(dae, encoding="utf-8")
+    with pytest.raises(ValueError, match="inverse bind matrices"):
+        parse_collada_skins(path, _profile())
