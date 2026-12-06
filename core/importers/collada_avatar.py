@@ -11,7 +11,7 @@ from math import cos, isfinite, radians, sin
 from pathlib import Path
 
 from core.xml_safe import parse_xml_file
-from .collada_coordinates import collada_matrix_to_sl
+from core.export.collada_coordinates import collada_matrix_to_sl
 from .collada_mesh import ColladaMesh, parse_collada_meshes
 from .collada_skin import ColladaSkin, parse_collada_skins, validate_skin_geometry_links
 
