@@ -1,7 +1,8 @@
 """Exact surface-based skin-weight transfer from a rigged body to a garment.
 
-The dependency-free exact scan is deliberately used until an exact nearest-
-triangle BVH replaces it; centroid-nearest candidate truncation is not exact.
+A dependency-free branch-and-bound BVH finds the globally nearest triangle;
+it does not truncate candidates by centroid distance. candidate_triangles
+remains as a compatibility argument and has no effect on geometric results.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -99,7 +100,7 @@ def _build_transfer_bvh(faces, leaf_size=8):
         left=_build_transfer_bvh(tuple(ordered[:middle]),leaf_size),
         right=_build_transfer_bvh(tuple(ordered[middle:]),leaf_size))
 
-def _nearest_transfer_triangle(point, root, source_vertices):
+def _nearest_transfer_triangle(point, root):
     """Exact branch-and-bound nearest triangle query; returns d2, face, barycentrics."""
     best_d2=float("inf")
     best=None
@@ -165,7 +166,7 @@ def transfer_skin_weights(source_vertices: Sequence[Vec3], source_triangles: Seq
     if limit<1: raise WeightTransferError("profile influence limit must be >= 1")
     output=[]; distances=[]; selected=[]
     for target_index,point in enumerate(target_vertices):
-        d2,nearest=_nearest_transfer_triangle(point,tree,source_vertices)
+        d2,nearest=_nearest_transfer_triangle(point,tree)
         face,bary=nearest
         triangle_index,tri=face.index,face.triangle
         distance=sqrt(d2)

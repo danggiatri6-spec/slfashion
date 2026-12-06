@@ -55,3 +55,26 @@ def test_transfer_enforces_max_projection_distance():
         transfer_skin_weights(
             source, [(0, 1, 2)], weights, [(0, 0, 10)], profile(), max_distance=0.1
         )
+
+
+
+def test_transfer_bvh_is_exact_and_legacy_candidate_count_does_not_change_result():
+    # A broad triangle has a distant centroid but its surface is closest.
+    source = [
+        (-100.0, -100.0, 0.0), (100.0, -100.0, 0.0), (0.0, 100.0, 0.0),
+        (0.0, 0.0, 0.15), (0.1, 0.0, 0.15), (0.0, 0.1, 0.15),
+        (1000.0, 0.0, 2.0), (1000.1, 0.0, 2.0), (1000.0, 0.1, 2.0),
+    ]
+    weights = (
+        {"mPelvis": 1.0}, {"mPelvis": 1.0}, {"mPelvis": 1.0},
+        {"mTorso": 1.0}, {"mTorso": 1.0}, {"mTorso": 1.0},
+        {"mHead": 1.0}, {"mHead": 1.0}, {"mHead": 1.0},
+    )
+    triangles = [(0, 1, 2), (3, 4, 5), (6, 7, 8)]
+    target = [(0.02, 0.02, 0.1)]
+    exact = transfer_skin_weights(source, triangles, weights, target, profile(), candidate_triangles=1)
+    compatibility = transfer_skin_weights(source, triangles, weights, target, profile(), candidate_triangles=999)
+    assert exact.source_triangles == (1,)
+    assert exact.distances == pytest.approx((0.05,))
+    assert exact.vertices == compatibility.vertices
+    assert exact.source_triangles == compatibility.source_triangles
