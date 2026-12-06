@@ -14,7 +14,7 @@ class ColladaMesh:
     render_triangles: tuple[tuple[int, int, int], ...]
     render_position_indices: tuple[int, ...]
     render_normals: tuple[tuple[float, ...] | None, ...]
-    texcoords: tuple[tuple[int, tuple[tuple[float, ...], ...]], ...]
+    texcoords: tuple[tuple[int, str, tuple[tuple[float, ...], ...]], ...]
     render_texcoords: tuple[tuple[int, tuple[tuple[float, ...] | None, ...]], ...]
     unit_meter: float
     up_axis: str
