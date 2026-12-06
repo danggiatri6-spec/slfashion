@@ -1,7 +1,0 @@
-<?xml version="1.0"?>
-<linden_skeleton version="2.0" num_bones="2" num_collision_volumes="1">
-  <bone name="mPelvis" pos="0 0 1" rot="0 0 0" scale="1 1 1" pivot="0 0 1" support="base">
-    <collision_volume name="PELVIS" pos="0 0 0" rot="0 0 0" scale="0.1 0.1 0.1" support="base"/>
-    <bone name="mTorso" pos="0 0 0.1" rot="0 0 0" scale="1 1 1" pivot="0 0 0.1" support="base"/>
-  </bone>
-</linden_skeleton>
