@@ -141,8 +141,9 @@ def write_collada_geometry(path: str | Path, meshes, *, unit_meter=1.0,
 def _matrix_to_collada_values(matrix):
     if len(matrix) != 16 or not all(isfinite(float(v)) for v in matrix):
         raise ValueError("skin matrices must contain 16 finite values")
-    # Internal matrices are row-major; COLLADA matrix text is column-major.
-    return tuple(float(matrix[r * 4 + c]) for c in range(4) for r in range(4))
+    # COLLADA 1.4 writes mathematical column-vector matrices row by row.
+    # Our internal representation is already row-major, so preserve order.
+    return tuple(float(value) for value in matrix)
 
 
 def _append_skin_controller(root, skin, position_count):

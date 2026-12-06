@@ -38,8 +38,9 @@ def _mul(a, b):
 def _matrix(values, label: str):
     if len(values) != 16 or not all(isfinite(v) for v in values):
         raise ValueError(f"{label} must contain 16 finite values")
-    # COLLADA text is row-wise; internal convention is row-major, column-vector.
-    return tuple(values[r + 4 * c] for r in range(4) for c in range(4))
+    # COLLADA 1.4 writes matrices row-by-row; internal storage uses the same
+    # row-major layout with column-vector mathematics.
+    return tuple(float(value) for value in values)
 
 
 def _translation(x, y, z):

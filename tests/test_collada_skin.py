@@ -55,9 +55,9 @@ def test_declared_joint_palette_limit_is_checked(tmp_path: Path):
     assert any(issue.code == "too_many_declared_joints" for issue in issues)
 
 
-def test_inverse_bind_matrices_are_parsed_with_accessor_stride_and_column_major_order(tmp_path: Path):
+def test_inverse_bind_matrices_are_parsed_with_accessor_stride_and_row_major_order(tmp_path: Path):
     identity = "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
-    inverse_translation = "1 0 0 0 0 1 0 0 0 0 1 0 -2 0 0 1"
+    inverse_translation = "1 0 0 -2 0 1 0 0 0 0 1 0 0 0 0 1"
     matrices = f"""<source id="ibm"><float_array id="ibm-array" count="32">{identity} {inverse_translation}</float_array>
       <technique_common><accessor source="#ibm-array" count="2" offset="0" stride="16"/></technique_common></source>"""
     dae = f"""<COLLADA><controller id="x"><skin>
@@ -75,6 +75,7 @@ def test_inverse_bind_matrices_are_parsed_with_accessor_stride_and_column_major_
     assert len(parsed.inverse_bind_matrices) == 2
     assert parsed.inverse_bind_matrices[0] == pytest.approx((1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1))
     assert parsed.inverse_bind_matrices[1][3] == pytest.approx(-2)
+    assert parsed.inverse_bind_matrices[1][12] == pytest.approx(0)
 
 
 def test_inverse_bind_matrix_count_must_match_joint_palette(tmp_path: Path):

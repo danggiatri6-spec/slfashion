@@ -125,3 +125,20 @@ def test_avatar_report_lists_controller_instance_and_bind_data(tmp_path):
     assert report["controllers"][0]["inverse_bind_matrix_count"] == 0
     assert report["controllers"][0]["has_bind_shape_matrix"] is True
     assert report["controllers"][0]["geometry_id"] == "body"
+
+
+def test_avatar_node_matrix_uses_collada_row_major_translation(tmp_path):
+    dae = """<COLLADA><library_visual_scenes><visual_scene id="s">
+      <node id="pelvis" sid="mPelvis" type="JOINT">
+        <matrix>1 0 0 0 0 0 -1 0 0 1 0 1.067015 0 0 0 1</matrix>
+      </node>
+    </visual_scene></library_visual_scenes>
+    <scene><instance_visual_scene url="#s"/></scene></COLLADA>"""
+    path = tmp_path / "matrix-order.dae"
+    path.write_text(dae, encoding="utf-8")
+    avatar = parse_collada_avatar(path, PROFILE)
+    world = avatar.nodes[0].world_matrix
+    assert world[3] == pytest.approx(0.0)
+    assert world[7] == pytest.approx(0.0)
+    assert world[11] == pytest.approx(1.067015)
+    assert world[12:15] == pytest.approx((0.0, 0.0, 0.0))

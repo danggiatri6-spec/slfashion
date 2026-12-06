@@ -73,7 +73,9 @@ def _collada_matrix_to_row_major(values):
         raise ValueError("COLLADA matrix accessor records must contain 16 values")
     if not all(isfinite(float(v)) for v in values):
         raise ValueError("COLLADA matrix values must be finite")
-    return tuple(values[r+4*c] for r in range(4) for c in range(4))
+    # COLLADA 1.4 matrix text is row-major (Khronos spec, matrix element).
+    # Internal matrices are row-major and act on column vectors: no transpose.
+    return tuple(float(value) for value in values)
 
 def parse_collada_skins(path: str | Path, profile: SkeletonProfile) -> list[ColladaSkin]:
     root = parse_xml_file(path)
