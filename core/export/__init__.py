@@ -2,7 +2,8 @@ from .collada_geometry import (
     ColladaGeometryCount, GeometryLimitIssue, parse_collada_geometry_vertex_counts,
     validate_lod_vertex_counts,
 )
-from .collada_skin import ColladaSkin, parse_collada_skins\nfrom .collada_mesh import ColladaMesh, parse_collada_meshes
+from .collada_skin import ColladaSkin, parse_collada_skins
+from .collada_mesh import ColladaMesh, parse_collada_meshes
 from core.rigging.skinning import SkinningError, identity_matrix, multiply_matrix, skin_vertices, transform_point
 
 __all__ = [
