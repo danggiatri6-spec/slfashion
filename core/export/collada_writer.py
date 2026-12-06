@@ -378,17 +378,19 @@ def serialize_collada_skinned_geometry_with_palette(meshes, skins, *, max_bones,
         split_meshes, split_skins, unit_meter=unit_meter, up_axis=up_axis)
 
 
-def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices, *,
+def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices=None, *,
                                     unit_meter=1.0, up_axis="Z_UP",
                                     max_bones=None, visual_scene_id="SLScene"):
-    """Write a skinned COLLADA scene with an explicit profile joint hierarchy.
+    """Write a skinned COLLADA scene with a profile-derived joint hierarchy.
 
-    joint_local_matrices maps every exported joint name to a row-major 4x4
-    local bind transform. Requiring explicit matrices avoids inventing bind
-    poses from incomplete profile metadata.
+    If matrices are omitted, derive them from the pinned Viewer skeleton
+    position/rotation/scale metadata using the Viewer transform convention.
+    Callers may still supply calibrated matrices from a real avatar DAE.
     """
     meshes, skins = tuple(meshes), tuple(skins)
-    limit = max_bones or profile.max_bones_per_mesh
+    if max_bones is not None and max_bones < 1:
+        raise ValueError("max_bones must be positive when supplied")
+    limit = profile.max_bones_per_mesh if max_bones is None else max_bones
     if limit:
         xml = serialize_collada_skinned_geometry_with_palette(
             meshes, skins, max_bones=limit, unit_meter=unit_meter, up_axis=up_axis)
@@ -419,6 +421,14 @@ def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices
     unknown = used_names - set(bone_by_name)
     if unknown:
         raise ValueError(f"skin references joints absent from profile: {sorted(unknown)}")
+    if joint_local_matrices is None:
+        if up_axis != "Z_UP":
+            raise ValueError(
+                "profile-derived SL joint matrices require up_axis='Z_UP'; "
+                "supply calibrated matrices for other COLLADA axes"
+            )
+        from core.skeleton.transforms import profile_joint_local_matrices
+        joint_local_matrices = profile_joint_local_matrices(profile, used_names)
     missing_matrices = used_names - set(joint_local_matrices)
     if missing_matrices:
         raise ValueError(f"missing explicit local bind matrices: {sorted(missing_matrices)}")
@@ -491,7 +501,7 @@ def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices
 
 
 def write_collada_skinned_scene(path: str | Path, meshes, skins, profile,
-                                joint_local_matrices, **kwargs) -> Path:
+                                joint_local_matrices=None, **kwargs) -> Path:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(serialize_collada_skinned_scene(

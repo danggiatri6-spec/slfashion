@@ -96,3 +96,49 @@ def test_skinned_scene_exports_joint_hierarchy_and_controller_instances(tmp_path
     assert {node.sid for node in avatar.nodes if node.node_type == "JOINT"} == {
         "mPelvis", "mTorso"}
     assert len([item for item in avatar.instances if item.kind == "controller"]) == 1
+
+
+
+def test_skinned_scene_derives_joint_matrices_from_viewer_profile(tmp_path):
+    from core.export.collada_writer import serialize_collada_skinned_scene
+    from core.importers.collada_avatar import parse_collada_avatar
+    profile = SkeletonProfile(
+        profile_id="test", version="1", label="test",
+        bones=(
+            Bone("mPelvis", position=(0., 0., 1.), rotation=(0., 0., 0.),
+                 scale=(1., 1., 1.)),
+            Bone("mTorso", parent="mPelvis", position=(0., 0., 0.5),
+                 rotation=(0., 0., 0.), scale=(1., 1., 1.)),
+        ),
+        max_bones_per_mesh=110)
+    identity = (1., 0., 0., 0., 0., 1., 0., 0.,
+                0., 0., 1., 0., 0., 0., 0., 1.)
+    skin = ColladaSkin("body-skin", "body", ("mPelvis", "mTorso"),
+                       ({"mPelvis": 1.}, {"mPelvis": 1.}, {"mTorso": 1.}),
+                       identity, inverse_bind_matrices=(identity, identity))
+    xml = serialize_collada_skinned_scene([_mesh()], [skin], profile)
+    path = tmp_path / "derived-scene.dae"
+    path.write_text(xml, encoding="utf-8")
+    avatar = parse_collada_avatar(path, profile)
+    joints = {node.sid: node for node in avatar.nodes if node.node_type == "JOINT"}
+    assert set(joints) == {"mPelvis", "mTorso"}
+    assert joints["mPelvis"].local_matrix[11] == 1.
+    assert joints["mTorso"].local_matrix[11] == 0.5
+
+
+def test_skinned_scene_rejects_non_z_up_profile_derived_matrices():
+    import pytest
+    from core.export.collada_writer import serialize_collada_skinned_scene
+    profile = SkeletonProfile(
+        profile_id="test", version="1", label="test",
+        bones=(Bone("mPelvis", position=(0., 0., 0.), rotation=(0., 0., 0.),
+                    scale=(1., 1., 1.)),),
+        max_bones_per_mesh=None)
+    identity = (1., 0., 0., 0., 0., 1., 0., 0.,
+                0., 0., 1., 0., 0., 0., 0., 1.)
+    skin = ColladaSkin("body-skin", "body", ("mPelvis",),
+                       ({"mPelvis": 1.}, {"mPelvis": 1.}, {"mPelvis": 1.}),
+                       identity, inverse_bind_matrices=(identity,))
+    with pytest.raises(ValueError, match="up_axis='Z_UP'"):
+        serialize_collada_skinned_scene(
+            [_mesh()], [skin], profile, up_axis="Y_UP")
