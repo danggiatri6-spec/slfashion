@@ -154,8 +154,16 @@ def _append_skin_controller(root, skin, position_count):
         raise ValueError("skin joints must be non-empty and unique")
     if len(skin.vertices) != position_count:
         raise ValueError("skin vertex weight count must match geometry POSITION count")
-    if skin.inverse_bind_matrices and len(skin.inverse_bind_matrices) != len(skin.joints):
+    if not skin.inverse_bind_matrices:
+        raise ValueError(
+            "inverse bind matrices are required; use the profile-calibrated "
+            "skinned-scene writer or provide explicit bind matrices"
+        )
+    if len(skin.inverse_bind_matrices) != len(skin.joints):
         raise ValueError("inverse bind matrix count must match joint count")
+    for joint_name, matrix in zip(skin.joints, skin.inverse_bind_matrices):
+        if len(matrix) != 16 or not all(isfinite(float(value)) for value in matrix):
+            raise ValueError(f"inverse bind matrix for {joint_name!r} must contain 16 finite values")
 
     library = next((e for e in root if e.tag == _tag("library_controllers")), None)
     if library is None:
@@ -187,10 +195,7 @@ def _append_skin_controller(root, skin, position_count):
     ET.SubElement(accessor, _tag("param"), {"name": "JOINT", "type": "Name"})
 
     matrix_source_id = skin.controller_id + "-bindposes"
-    matrices = skin.inverse_bind_matrices or tuple(
-        (1., 0., 0., 0., 0., 1., 0., 0.,
-         0., 0., 1., 0., 0., 0., 0., 1.)
-        for _ in skin.joints)
+    matrices = skin.inverse_bind_matrices
     matrix_source = ET.SubElement(node, _tag("source"), {"id": matrix_source_id})
     flat_matrices = [v for matrix in matrices for v in _matrix_to_collada_values(matrix)]
     matrix_array = ET.SubElement(matrix_source, _tag("float_array"), {

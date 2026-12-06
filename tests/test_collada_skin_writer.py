@@ -35,6 +35,14 @@ def test_skin_controller_roundtrips_joints_weights_and_matrices(tmp_path):
     assert result.inverse_bind_matrices == skin.inverse_bind_matrices
 
 
+def test_skin_writer_rejects_missing_inverse_bind_matrices():
+    import pytest
+    skin = ColladaSkin("missing-bind", "body", ("mPelvis",),
+                       ({"mPelvis": 1.0}, {}, {}), None)
+    with pytest.raises(ValueError, match="inverse bind matrices are required"):
+        serialize_collada_skinned_geometry([_mesh()], [skin])
+
+
 def test_skin_writer_rejects_unknown_joint():
     import pytest
     skin = ColladaSkin("bad-skin", "body", ("mPelvis",),
