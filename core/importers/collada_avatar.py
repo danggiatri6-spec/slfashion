@@ -218,7 +218,7 @@ def parse_collada_avatar(path: str | Path, profile) -> ColladaAvatar:
         token = node.get("id") or node.get("sid") or node.get("name") or f"node_{len(nodes)}"
         node_path = parent_path + (token,)
         nodes.append(ColladaSceneNode(node.get("id"), node.get("name"), node.get("sid"),
-                                      node.get("type"), parent_path, local_matrix, world))
+                                      node.get("type"), parent_path, node_path, local_matrix, world))
         for child in node:
             tag = _local(child.tag)
             if tag == "instance_controller":
