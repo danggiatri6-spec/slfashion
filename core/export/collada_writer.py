@@ -376,3 +376,120 @@ def serialize_collada_skinned_geometry_with_palette(meshes, skins, *, max_bones,
             split_meshes.append(part_mesh); split_skins.append(part_skin)
     return serialize_collada_skinned_geometry(
         split_meshes, split_skins, unit_meter=unit_meter, up_axis=up_axis)
+
+
+def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices, *,
+                                    unit_meter=1.0, up_axis="Z_UP",
+                                    max_bones=None, visual_scene_id="SLScene"):
+    """Write a skinned COLLADA scene with an explicit profile joint hierarchy.
+
+    joint_local_matrices maps every exported joint name to a row-major 4x4
+    local bind transform. Requiring explicit matrices avoids inventing bind
+    poses from incomplete profile metadata.
+    """
+    meshes, skins = tuple(meshes), tuple(skins)
+    limit = max_bones or profile.max_bones_per_mesh
+    if limit:
+        xml = serialize_collada_skinned_geometry_with_palette(
+            meshes, skins, max_bones=limit, unit_meter=unit_meter, up_axis=up_axis)
+        root = ET.fromstring(xml)
+        # Recover the exact split geometry/controller IDs from serialized data.
+        split_geometry_ids = {
+            e.get("id") for e in root.iter() if e.tag == _tag("geometry")
+        }
+        split_controller_ids = {
+            e.get("id") for e in root.iter() if e.tag == _tag("controller")
+        }
+        controller_pairs = []
+        for controller_id in sorted(split_controller_ids):
+            skin_node = next(e for e in root.iter() if e.tag == _tag("controller")
+                             and e.get("id") == controller_id)
+            source = next(e for e in skin_node if e.tag == _tag("skin")).get("source", "").lstrip("#")
+            controller_pairs.append((controller_id, source))
+    else:
+        root = ET.fromstring(serialize_collada_skinned_geometry(
+            meshes, skins, unit_meter=unit_meter, up_axis=up_axis))
+        controller_pairs = [(skin.controller_id, skin.source_geometry_id) for skin in skins]
+
+    bones = tuple(profile.bones)
+    bone_by_name = {bone.name: bone for bone in bones}
+    if len(bone_by_name) != len(bones):
+        raise ValueError("skeleton profile contains duplicate bone names")
+    used_names = {name for skin in skins for name in skin.joints}
+    unknown = used_names - set(bone_by_name)
+    if unknown:
+        raise ValueError(f"skin references joints absent from profile: {sorted(unknown)}")
+    missing_matrices = used_names - set(joint_local_matrices)
+    if missing_matrices:
+        raise ValueError(f"missing explicit local bind matrices: {sorted(missing_matrices)}")
+    for name in used_names:
+        _matrix_to_collada_values(joint_local_matrices[name])
+
+    # Include ancestors so every weighted joint remains connected to the root.
+    included = set()
+    for name in used_names:
+        current = name
+        while current:
+            if current in included:
+                break
+            included.add(current)
+            parent_name = bone_by_name[current].parent
+            if parent_name and parent_name not in bone_by_name:
+                raise ValueError(f"bone {current} has unknown parent {parent_name}")
+            current = parent_name
+    children = {name: [] for name in included}
+    roots = []
+    for name in included:
+        parent_name = bone_by_name[name].parent
+        if parent_name in included:
+            children[parent_name].append(name)
+        else:
+            roots.append(name)
+    for values in children.values():
+        values.sort()
+    roots.sort()
+
+    library = ET.SubElement(root, _tag("library_visual_scenes"))
+    visual_scene = ET.SubElement(library, _tag("visual_scene"), {
+        "id": visual_scene_id, "name": visual_scene_id})
+
+    def append_joint(parent_element, name):
+        bone = bone_by_name[name]
+        node = ET.SubElement(parent_element, _tag("node"), {
+            "id": name, "sid": name, "name": name, "type": "JOINT"})
+        ET.SubElement(node, _tag("matrix")).text = _numbers(
+            _matrix_to_collada_values(joint_local_matrices.get(name, (
+                1., 0., 0., 0., 0., 1., 0., 0.,
+                0., 0., 1., 0., 0., 0., 0., 1.))))
+        for child in children[name]:
+            append_joint(node, child)
+        return node
+
+    for root_name in roots:
+        append_joint(visual_scene, root_name)
+
+    # Mesh instances are placed at identity; their bind-space coordinates are
+    # already expressed in the same asset coordinate system as the joint rig.
+    for controller_id, _geometry_id in controller_pairs:
+        instance_node = ET.SubElement(visual_scene, _tag("node"), {
+            "id": controller_id + "-instance", "name": controller_id + "-instance"})
+        instance = ET.SubElement(instance_node, _tag("instance_controller"), {
+            "url": "#" + controller_id})
+        for root_name in roots:
+            ET.SubElement(instance, _tag("skeleton")).text = "#" + root_name
+
+    scene = next((e for e in root if e.tag == _tag("scene")), None)
+    if scene is None:
+        scene = ET.SubElement(root, _tag("scene"))
+    ET.SubElement(scene, _tag("instance_visual_scene"), {
+        "url": "#" + visual_scene_id})
+    return ET.tostring(root, encoding="unicode", xml_declaration=True)
+
+
+def write_collada_skinned_scene(path: str | Path, meshes, skins, profile,
+                                joint_local_matrices, **kwargs) -> Path:
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(serialize_collada_skinned_scene(
+        meshes, skins, profile, joint_local_matrices, **kwargs), encoding="utf-8")
+    return target

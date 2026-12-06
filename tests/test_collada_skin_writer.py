@@ -72,3 +72,27 @@ def test_joint_palette_split_rejects_triangle_over_limit():
                        ({"A": 1.}, {"B": 1.}, {"C": 1.}), identity)
     with pytest.raises(ValueError, match="triangle requires 3 joints"):
         split_skinned_mesh_by_joint_palette(mesh, skin, 2)
+
+
+def test_skinned_scene_exports_joint_hierarchy_and_controller_instances(tmp_path):
+    from core.export.collada_writer import serialize_collada_skinned_scene
+    from core.importers.collada_avatar import parse_collada_avatar
+    identity = (1., 0., 0., 0., 0., 1., 0., 0.,
+                0., 0., 1., 0., 0., 0., 0., 1.)
+    profile = SkeletonProfile(
+        profile_id="test", version="1", label="test",
+        bones=(Bone("mPelvis"), Bone("mTorso", parent="mPelvis")),
+        max_bones_per_mesh=110)
+    skin = ColladaSkin("body-skin", "body", ("mPelvis", "mTorso"),
+                       ({"mPelvis": 1.}, {"mPelvis": 1.}, {"mTorso": 1.}),
+                       identity, inverse_bind_matrices=(identity, identity))
+    xml = serialize_collada_skinned_scene(
+        [_mesh()], [skin], profile,
+        {"mPelvis": identity, "mTorso": identity})
+    path = tmp_path / "scene.dae"
+    path.write_text(xml, encoding="utf-8")
+    avatar = parse_collada_avatar(path, profile)
+    assert avatar.visual_scene_id == "SLScene"
+    assert {node.sid for node in avatar.nodes if node.node_type == "JOINT"} == {
+        "mPelvis", "mTorso"}
+    assert len([item for item in avatar.instances if item.kind == "controller"]) == 1
