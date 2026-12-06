@@ -109,6 +109,7 @@ class ColladaSceneNode:
     sid: str | None
     node_type: str | None
     parent_path: tuple[str, ...]
+    node_path: tuple[str, ...]
     local_matrix: tuple[float, ...]
     world_matrix: tuple[float, ...]
 
@@ -243,5 +244,40 @@ def parse_collada_avatar(path: str | Path, profile) -> ColladaAvatar:
 
     for node in _children(active_scene, "node"):
         visit(node, IDENTITY, ())
+    # Resolve skin joint names against the active visual-scene hierarchy.
+    # A controller may reference multiple skeleton roots; every weighted joint
+    # must be contained beneath at least one of those roots.
+    node_by_id = {node.node_id: node for node in nodes if node.node_id}
+    for instance in instances:
+        if instance.kind != "controller":
+            continue
+        skin = skin_by_id[instance.target_id]
+        root_nodes = []
+        for root_id in instance.skeleton_roots:
+            root_node = node_by_id.get(root_id)
+            if root_node is None:
+                raise ValueError(
+                    f"instance_controller skeleton root {root_id!r} is not in the active visual_scene"
+                )
+            root_nodes.append(root_node)
+        for joint_name in skin.joints:
+            candidates = [
+                node for node in nodes
+                if joint_name in {node.sid, node.name, node.node_id}
+                and (not root_nodes or any(
+                    node.node_path[:len(root.node_path)] == root.node_path
+                    for root in root_nodes
+                ))
+            ]
+            if not candidates:
+                raise ValueError(
+                    f"Controller {skin.controller_id} joint {joint_name!r} "
+                    "cannot be resolved beneath its skeleton root"
+                )
+            if len(candidates) > 1:
+                raise ValueError(
+                    f"Controller {skin.controller_id} joint {joint_name!r} "
+                    "is ambiguous in the active visual_scene"
+                )
     return ColladaAvatar(meshes, skins, tuple(nodes), tuple(instances),
                          unit_meter, up_axis, visual_scene_id)
