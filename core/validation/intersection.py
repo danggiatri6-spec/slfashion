@@ -104,7 +104,6 @@ def _intersects(a, b, eps, touching):
     be = tuple(_sub(b[(i+1)%3], b[i]) for i in range(3))
     an, bn = _cross(ae[0], _sub(a[2], a[0])), _cross(be[0], _sub(b[2], b[0]))
     axes = [an, bn] + [_cross(x, y) for x in ae for y in be]
-    # Coplanar case: add in-plane normals for all six edges.
     if _length(_cross(an, bn)) <= eps * max(_length(an)*_length(bn), 1.0):
         axes.extend(_cross(an, edge) for edge in ae)
         axes.extend(_cross(an, edge) for edge in be)
@@ -120,11 +119,11 @@ def validate_triangle_intersections(
     include_touching: bool = True,
     bvh_leaf_size: int = 8,
 ) -> TriangleIntersectionReport:
-    """Return intersecting garment/body face-index pairs in a shared coordinate space.
+    """Return intersecting face-index pairs for meshes in a shared space.
 
-    BVH AABB queries provide broad phase; a 3D SAT test handles crossing and
-    coplanar triangles. Degenerate faces are skipped. This does not detect a
-    garment fully contained inside a closed body without surface crossing.
+    BVH AABB queries provide broad phase; 3D SAT handles crossings and
+    coplanar overlap. Degenerate faces are skipped. Containment without
+    surface crossing requires a separate watertight inside/outside test.
     """
     if epsilon < 0 or not isfinite(epsilon):
         raise ValueError("epsilon must be finite and non-negative")
