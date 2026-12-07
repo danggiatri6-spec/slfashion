@@ -201,7 +201,7 @@ def test_skinned_scene_binds_material_texture_to_controller_instance():
     )
     xml = serialize_collada_skinned_scene(
         [mesh], [skin], profile,
-        material_texture_uris={"Cotton": "materials/fabric%20albedo.png"},
+        material_texture_uris={"Cotton": "materials/fabric albedo.png"},
     )
     root = ET.fromstring(xml)
     ns = {"c": "http://www.collada.org/2005/11/COLLADASchema"}
