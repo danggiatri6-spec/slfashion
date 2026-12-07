@@ -442,7 +442,8 @@ def split_skinned_mesh_by_joint_palette(mesh, skin, max_bones: int):
 
 
 def serialize_collada_skinned_geometry_with_palette(meshes, skins, *, max_bones,
-                                                     unit_meter=1.0, up_axis="Z_UP"):
+                                                     unit_meter=1.0, up_axis="Z_UP",
+                                                     material_texture_uris=None):
     """Serialize skinned geometry after splitting to a maximum joint palette."""
     meshes, skins = tuple(meshes), tuple(skins)
     by_id = {mesh.geometry_id: mesh for mesh in meshes}
@@ -456,7 +457,8 @@ def serialize_collada_skinned_geometry_with_palette(meshes, skins, *, max_bones,
         for part_mesh, part_skin in split_skinned_mesh_by_joint_palette(mesh, skin, max_bones):
             split_meshes.append(part_mesh); split_skins.append(part_skin)
     return serialize_collada_skinned_geometry(
-        split_meshes, split_skins, unit_meter=unit_meter, up_axis=up_axis)
+        split_meshes, split_skins, unit_meter=unit_meter, up_axis=up_axis,
+        material_texture_uris=material_texture_uris)
 
 
 def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices=None, *,
