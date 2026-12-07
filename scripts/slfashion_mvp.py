@@ -19,6 +19,8 @@ from core.rigging.autoweight import auto_weight_mesh
 from core.export.collada_skin import ColladaSkin
 from core.skeleton import load_profile
 from core.preview.camera import project_wireframe
+from core.preview.renderer import render_textured_scene
+from PIL import ImageTk
 from core.resources import resource_path
 from core.materials import GarmentMaterial, TextureMap, export_material_bundle
 
@@ -46,6 +48,7 @@ class SLFashionMVP(tk.Tk):
         self.camera_pitch = 0.18
         self.camera_zoom = 1.0
         self._drag_origin = None
+        self._preview_photo = None
         self.scale = [tk.DoubleVar(value=1.0) for _ in range(3)]
         self.offset = [tk.DoubleVar(value=0.0) for _ in range(3)]
         self.status = tk.StringVar(value="Loading built-in Second Life avatar...")
@@ -91,7 +94,7 @@ class SLFashionMVP(tk.Tk):
         ttk.Label(left, text=(
             "• Native Linden head and body meshes are built in\n"
             "• OBJ geometry/UV and COLLADA import supported\n"
-            "• Texture rendering is not yet enabled in this wireframe MVP\n"
+            "• UV-mapped texture preview; avatar skin is synthetic preview material\n"
             "• Switch between male and female base shapes\n"
             "• Auto-weights are an initial heuristic\n"
             "• Review deformation before SL upload"
@@ -219,39 +222,21 @@ class SLFashionMVP(tk.Tk):
         width, height = max(c.winfo_width(), 100), max(c.winfo_height(), 100)
         all_meshes = [(m, "#637080", "avatar") for m in self.avatar_meshes]
         all_meshes += [(m, "#66d9a8", "garment") for m in self.garments]
-        source_points = [p for mesh, _, _ in all_meshes for p in mesh.render_positions]
-        if not source_points:
-            c.create_text(width/2, height/2,
-                text="Built-in Second Life avatar is unavailable. Check bundled avatar assets.",
-                fill="#dce3ec", font=("TkDefaultFont", 15))
-            return
+        scene = [(mesh, kind) for mesh, _color, kind in all_meshes]
         try:
-            projected, depths = project_wireframe(
-                source_points, width, height, yaw=self.camera_yaw,
+            frame = render_textured_scene(
+                scene, width, height, yaw=self.camera_yaw,
                 pitch=self.camera_pitch, zoom=self.camera_zoom,
+                project=project_wireframe,
             )
-        except ValueError as exc:
-            c.create_text(width/2, height/2, text=str(exc), fill="#ff8b8b")
-            return
-        point_offset = 0
-        faces = []
-        for mesh, color, kind in all_meshes:
-            local_points = projected[point_offset:point_offset + len(mesh.render_positions)]
-            local_depths = depths[point_offset:point_offset + len(mesh.render_positions)]
-            for triangle in mesh.render_triangles:
-                if any(index < 0 or index >= len(local_points) for index in triangle):
-                    continue
-                face_depth = sum(local_depths[index] for index in triangle) / 3
-                faces.append((face_depth, tuple(local_points[index] for index in triangle),
-                              color, kind))
-            point_offset += len(mesh.render_positions)
-        # Painter's order keeps the far faces behind nearer faces.
-        for _depth, vertices, color, _kind in sorted(faces, key=lambda item: item[0]):
-            coords = [coordinate for point in vertices for coordinate in point]
-            c.create_polygon(*coords, fill="", outline=color, width=1)
-        c.create_text(12, 12, anchor="nw",
-            text="Orbit: drag  |  Zoom: wheel  |  Avatar: grey  |  Garment: mint",
-            fill="#dce3ec")
+            self._preview_photo = ImageTk.PhotoImage(frame)
+            c.create_image(0, 0, anchor="nw", image=self._preview_photo)
+            c.create_text(12, 12, anchor="nw",
+                text="UV texture preview · synthetic avatar material (not SL baked skin)",
+                fill="#dce3ec")
+        except Exception as exc:
+            c.create_text(width/2, height/2, text=f"Texture preview failed: {exc}",
+                fill="#ff8b8b", width=max(200,width-40))
 
     def export(self):
         if not self.garments:

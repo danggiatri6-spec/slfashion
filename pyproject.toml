@@ -7,7 +7,7 @@ name = "sl-rag"
 version = "0.1.0"
 description = "Standalone Second Life rig-aware garment tooling"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["Pillow>=10.0"]
 
 [project.scripts]
 slfashion = "scripts.slfashion_mvp:main"
