@@ -164,7 +164,7 @@ def parse_obj_meshes(path: str | Path) -> list[ColladaMesh]:
         if used_material and not material:
             raise ValueError(f"{path.name}: usemtl references unknown material {used_material!r}")
         result.append(ColladaMesh(
-            geometry_id=f"{path.stem}-{name}-{used_material or 'default'}".replace(" ", "_"),
+            geometry_id=(f"{path.stem}-{name}" + (f"-{used_material}" if used_material else "")).replace(" ", "_"),
             positions=tuple(positions[i] for i in used_positions),
             triangles=tuple(triangles),
             render_positions=tuple(render_positions),
