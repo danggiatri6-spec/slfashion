@@ -8,10 +8,12 @@ from core.skeleton import Bone, SkeletonProfile
 
 @pytest.fixture
 def profile():
+    identity = {"rotation": (0, 0, 0), "scale": (1, 1, 1)}
     return SkeletonProfile(
         "test", "1", "test",
-        (Bone("root", position=(0, 0, 0)), Bone("upper", "root", position=(0, 0, 1)),
-         Bone("hand", "upper", position=(0, 0, 1))),
+        (Bone("root", position=(0, 0, 0), **identity),
+         Bone("upper", "root", position=(0, 0, 1), **identity),
+         Bone("hand", "upper", position=(0, 0, 1), **identity)),
         max_bones_per_mesh=3, max_influences_per_vertex=2,
         allowed_bones=frozenset({"root", "upper", "hand"}),
     )
