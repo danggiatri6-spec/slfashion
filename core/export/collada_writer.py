@@ -231,12 +231,13 @@ def serialize_collada_geometry(meshes, *, unit_meter=1.0, up_axis="Z_UP", materi
 
 
 def write_collada_geometry(path: str | Path, meshes, *, unit_meter=1.0,
-                           up_axis="Z_UP") -> Path:
+                           up_axis="Z_UP", material_texture_uris=None) -> Path:
     """Write geometry-only COLLADA. Skin controllers require the skin writer."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(serialize_collada_geometry(
-        meshes, unit_meter=unit_meter, up_axis=up_axis), encoding="utf-8")
+        meshes, unit_meter=unit_meter, up_axis=up_axis,
+        material_texture_uris=material_texture_uris), encoding="utf-8")
     return target
 
 
@@ -384,12 +385,14 @@ def serialize_collada_skinned_geometry(meshes, skins, *, unit_meter=1.0,
 
 
 def write_collada_skinned_geometry(path: str | Path, meshes, skins, *,
-                                   unit_meter=1.0, up_axis="Z_UP") -> Path:
+                                   unit_meter=1.0, up_axis="Z_UP",
+                                   material_texture_uris=None) -> Path:
     """Write geometry and skin-controller libraries without a visual scene."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(serialize_collada_skinned_geometry(
-        meshes, skins, unit_meter=unit_meter, up_axis=up_axis), encoding="utf-8")
+        meshes, skins, unit_meter=unit_meter, up_axis=up_axis,
+        material_texture_uris=material_texture_uris), encoding="utf-8")
     return target
 
 
