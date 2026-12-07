@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from core.importers.dispatch import detect_garment_format, import_garment_file
 from core.importers.obj import parse_obj_meshes
 
 
@@ -73,3 +74,47 @@ def test_obj_import_rejects_missing_mtl_texture(tmp_path: Path):
     path.write_text("mtllib bad.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl Cloth\nf 1 2 3\n", encoding="utf-8")
     with pytest.raises(FileNotFoundError, match="diffuse texture not found"):
         parse_obj_meshes(path)
+
+
+def test_content_dispatch_does_not_send_obj_text_to_xml_parser(tmp_path: Path):
+    # Deliberately misleading extension reproduces the reported XML parse crash.
+    path = tmp_path / "shirt.dae"
+    path.write_text("o Shirt\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", encoding="utf-8")
+    assert detect_garment_format(path) == "obj"
+    meshes, detected = import_garment_file(path)
+    assert detected == "obj"
+    assert len(meshes) == 1
+
+
+def test_content_dispatch_accepts_collada_even_with_obj_extension(tmp_path: Path):
+    path = tmp_path / "renamed.obj"
+    path.write_text('<?xml version="1.0"?><COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema"/>', encoding="utf-8")
+    assert detect_garment_format(path) == "dae"
+
+
+def test_obj_mtl_map_kd_supports_options_and_spaces_in_filename(tmp_path: Path):
+    texture = tmp_path / "fabric maps" / "cotton diffuse.png"
+    texture.parent.mkdir()
+    texture.write_bytes(b"image")
+    (tmp_path / "shirt.mtl").write_text(
+        'newmtl Cotton\nmap_Kd -clamp on -o 0 0 0 "fabric maps/cotton diffuse.png"\n',
+        encoding="utf-8",
+    )
+    path = tmp_path / "shirt.obj"
+    path.write_text(
+        "mtllib shirt.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\n"
+        "usemtl Cotton\nf 1 2 3\n",
+        encoding="utf-8",
+    )
+    assert Path(parse_obj_meshes(path)[0].material_diffuse_texture) == texture.resolve()
+
+
+def test_obj_parser_reports_empty_and_binary_files(tmp_path: Path):
+    empty = tmp_path / "empty.obj"
+    empty.write_text("", encoding="utf-8")
+    with pytest.raises(ValueError, match="does not look like"):
+        detect_garment_format(empty)
+    binary = tmp_path / "model.obj"
+    binary.write_bytes(b"\x00\x01\x02")
+    with pytest.raises(ValueError, match="does not look like"):
+        detect_garment_format(binary)

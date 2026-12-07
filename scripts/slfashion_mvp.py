@@ -12,7 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from core.export.collada_mesh import parse_collada_meshes
-from core.importers.obj import parse_obj_meshes
+from core.importers.dispatch import import_garment_file
 from core.export.collada_writer import write_collada_skinned_scene
 from core.avatars import load_builtin_avatar
 from core.rigging.autoweight import auto_weight_mesh
@@ -136,12 +136,9 @@ class SLFashionMVP(tk.Tk):
             added = []
             for path in paths:
                 source_path = Path(path)
-                if source_path.suffix.lower() == ".obj":
-                    imported_meshes = parse_obj_meshes(source_path)
-                elif source_path.suffix.lower() == ".dae":
-                    imported_meshes = parse_collada_meshes(source_path)
-                else:
-                    raise ValueError(f"Unsupported garment format: {source_path.suffix or '(no extension)'}")
+                imported_meshes, detected_format = import_garment_file(source_path)
+                if not imported_meshes:
+                    raise ValueError(f"{source_path.name}: no triangle meshes were found ({detected_format}).")
                 for mesh in imported_meshes:
                     positions = mesh.sl_positions
                     render_positions = mesh.sl_render_positions
@@ -157,7 +154,7 @@ class SLFashionMVP(tk.Tk):
                 self.mesh_list.insert("end", f"{mesh.geometry_id} ({len(mesh.positions)} verts)")
             self.mesh_list.selection_clear(0, "end")
             self.mesh_list.selection_set(len(self.garments) - len(added))
-            self.status.set(f"Imported {len(added)} garment mesh(es).")
+            self.status.set(f"Imported {len(added)} garment mesh(es) from {len(paths)} file(s).")
             self.draw()
         except Exception as exc:
             messagebox.showerror("Garment import failed", str(exc))
