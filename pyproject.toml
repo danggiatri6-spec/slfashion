@@ -23,7 +23,7 @@ pythonpath = ["."]
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["core*", "templates*", "scripts*"]
-exclude = ["tests*", "scripts*", "vendor*"]
+exclude = ["tests*", "vendor*"]
 
 [tool.setuptools.package-data]
 templates = ["skeletons/*.json"]

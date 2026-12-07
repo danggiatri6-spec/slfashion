@@ -18,10 +18,10 @@ from core.rigging.autoweight import auto_weight_mesh
 from core.export.collada_skin import ColladaSkin
 from core.skeleton import load_profile
 from core.preview.camera import project_wireframe
+from core.resources import resource_path
 
 
-ROOT = Path(__file__).resolve().parents[1]
-PROFILE_PATH = ROOT / "templates" / "skeletons" / "sl-bento.json"
+PROFILE_PATH = resource_path("templates/skeletons/sl-bento.json")
 
 
 class SLFashionMVP(tk.Tk):
@@ -30,6 +30,12 @@ class SLFashionMVP(tk.Tk):
         self.title("SLFashion MVP")
         self.geometry("1120x760")
         self.minsize(900, 600)
+        if not PROFILE_PATH.is_file():
+            raise FileNotFoundError(
+                "Required Bento skeleton profile was not found. "
+                f"Expected bundled resource: {PROFILE_PATH}. "
+                "Reinstall or re-extract the complete SLFashion package."
+            )
         self.profile = load_profile(PROFILE_PATH)
         self.avatar_meshes = []
         self.garments = []
