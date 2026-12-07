@@ -104,7 +104,7 @@ def _append_material_libraries(root, meshes, texture_uris):
         if uri:
             image_id = key + "-image"
             image = ET.SubElement(images, _tag("image"), {"id": image_id, "name": name})
-            ET.SubElement(image, _tag("init_from")).text = quote(uri.replace("\\", "/"), safe="/")
+            ET.SubElement(image, _tag("init_from")).text = quote(uri.replace("\\", "/"), safe="/%")
         effect_id = key + "-effect"
         effect = ET.SubElement(effects, _tag("effect"), {"id": effect_id, "name": name})
         profile = ET.SubElement(effect, _tag("profile_COMMON"))
