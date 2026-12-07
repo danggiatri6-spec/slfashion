@@ -407,7 +407,7 @@ def avatar_bind_pose_report(avatar: ColladaAvatar, *, tolerance: float = 1e-4) -
     node_by_id = {node.node_id: node for node in avatar.nodes if node.node_id}
     nodes_by_joint = {}
     for node in avatar.nodes:
-        for key in (node.sid, node.name, node.node_id):
+        for key in dict.fromkeys((node.sid, node.name, node.node_id)):
             if key:
                 nodes_by_joint.setdefault(key, []).append(node)
     mesh_by_id = {mesh.geometry_id: mesh for mesh in avatar.meshes}
