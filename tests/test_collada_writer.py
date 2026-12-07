@@ -56,3 +56,46 @@ def test_geometry_writer_emits_diffuse_texture_material():
     assert root.find(".//c:image/c:init_from", ns).text == "garment_materials/textures/albedo.png"
     assert root.find(".//c:diffuse/c:texture", ns).get("texcoord") == "CHANNEL0"
     assert root.find(".//c:material/c:instance_effect", ns) is not None
+
+
+@pytest.mark.parametrize("uri", [
+    "../outside.png",
+    "%2e%2e/outside.png",
+    "folder/%2E%2E/outside.png",
+    "/absolute/texture.png",
+    "C:/textures/texture.png",
+    "file:///tmp/texture.png",
+    "//server/share/texture.png",
+    "textures/texture.png?download=1",
+    "textures/texture.png#fragment",
+])
+def test_material_texture_uri_rejects_nonportable_or_traversal_paths(uri):
+    import pytest
+    import xml.etree.ElementTree as ET
+    with pytest.raises(ValueError, match="unsafe material texture URI"):
+        serialize_collada_geometry(
+            [_material_mesh()], material_texture_uris={"Cotton": uri})
+
+
+def test_material_texture_uri_allows_encoded_spaces_and_subdirectories():
+    import xml.etree.ElementTree as ET
+    xml = serialize_collada_geometry(
+        [_material_mesh()],
+        material_texture_uris={"Cotton": "materials/fabric%20albedo.png"})
+    root = ET.fromstring(xml)
+    ns = {"c": "http://www.collada.org/2005/11/COLLADASchema"}
+    assert root.find(".//c:image/c:init_from", ns).text == "materials/fabric%20albedo.png"
+
+
+@pytest.mark.parametrize("color", [
+    (float("nan"), 0.5, 0.5, 1.0),
+    (0.5, float("inf"), 0.5, 1.0),
+    (-0.1, 0.5, 0.5, 1.0),
+    (0.5, 0.5, 1.1, 1.0),
+    (1.0, 1.0, 1.0),
+])
+def test_material_diffuse_color_rejects_invalid_values(color):
+    import pytest
+    from dataclasses import replace
+    with pytest.raises(ValueError, match="diffuse color"):
+        serialize_collada_geometry([replace(_material_mesh(), material_diffuse_color=color)])
