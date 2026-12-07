@@ -17,6 +17,7 @@ from core.importers.collada_avatar import parse_collada_avatar, avatar_validatio
 from core.rigging.autoweight import auto_weight_mesh
 from core.export.collada_skin import ColladaSkin
 from core.skeleton import load_profile
+from core.preview.camera import project_wireframe
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +34,10 @@ class SLFashionMVP(tk.Tk):
         self.avatar_meshes = []
         self.garments = []
         self.avatar_path = None
-        self.view = tk.StringVar(value="Front (X/Z)")
+        self.camera_yaw = 0.65
+        self.camera_pitch = 0.18
+        self.camera_zoom = 1.0
+        self._drag_origin = None
         self.scale = [tk.DoubleVar(value=1.0) for _ in range(3)]
         self.offset = [tk.DoubleVar(value=0.0) for _ in range(3)]
         self.status = tk.StringVar(value="Import an avatar reference and a garment COLLADA file.")
@@ -46,11 +50,8 @@ class SLFashionMVP(tk.Tk):
         ttk.Button(bar, text="Open Avatar", command=self.open_avatar).pack(side="left", padx=3)
         ttk.Button(bar, text="Import Garment", command=self.open_garment).pack(side="left", padx=3)
         ttk.Button(bar, text="Export Skinned DAE", command=self.export).pack(side="left", padx=3)
-        ttk.Label(bar, text="Projection").pack(side="left", padx=(18, 4))
-        combo = ttk.Combobox(bar, textvariable=self.view, state="readonly",
-                             values=("Front (X/Z)", "Side (Y/Z)", "Top (X/Y)"), width=14)
-        combo.pack(side="left")
-        combo.bind("<<ComboboxSelected>>", lambda _e: self.draw())
+        ttk.Button(bar, text="Reset View", command=self.reset_view).pack(side="left", padx=(12, 3))
+        ttk.Label(bar, text="Drag to orbit · mouse wheel to zoom").pack(side="left", padx=8)
 
         body = ttk.Panedwindow(self, orient="horizontal")
         body.pack(fill="both", expand=True, padx=8, pady=4)
@@ -80,6 +81,11 @@ class SLFashionMVP(tk.Tk):
         ), justify="left", wraplength=245).pack(anchor="w")
         self.canvas = tk.Canvas(right, background="#171b22", highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<ButtonPress-1>", self.start_orbit)
+        self.canvas.bind("<B1-Motion>", self.orbit)
+        self.canvas.bind("<MouseWheel>", self.zoom_view)
+        self.canvas.bind("<Button-4>", lambda _e: self.change_zoom(1.12))
+        self.canvas.bind("<Button-5>", lambda _e: self.change_zoom(1 / 1.12))
         ttk.Label(self, textvariable=self.status, relief="sunken", anchor="w", padding=5).pack(fill="x")
 
     def open_avatar(self):
@@ -156,40 +162,71 @@ class SLFashionMVP(tk.Tk):
         except Exception as exc:
             messagebox.showerror("Transform failed", str(exc))
 
+    def start_orbit(self, event):
+        self._drag_origin = (event.x, event.y)
+
+    def orbit(self, event):
+        if self._drag_origin is None:
+            return
+        old_x, old_y = self._drag_origin
+        self.camera_yaw += (event.x - old_x) * 0.009
+        self.camera_pitch = max(-1.45, min(1.45,
+            self.camera_pitch + (event.y - old_y) * 0.009))
+        self._drag_origin = (event.x, event.y)
+        self.draw()
+
+    def change_zoom(self, factor):
+        self.camera_zoom = max(0.12, min(12.0, self.camera_zoom * factor))
+        self.draw()
+
+    def zoom_view(self, event):
+        self.change_zoom(1.12 if event.delta > 0 else 1 / 1.12)
+
+    def reset_view(self):
+        self.camera_yaw, self.camera_pitch, self.camera_zoom = 0.65, 0.18, 1.0
+        self.draw()
+
     def draw(self):
         if not hasattr(self, "canvas"):
             return
         c = self.canvas
         c.delete("all")
         width, height = max(c.winfo_width(), 100), max(c.winfo_height(), 100)
-        projection = self.view.get()
-        axes = (0, 2) if projection.startswith("Front") else ((1, 2) if projection.startswith("Side") else (0, 1))
-        all_meshes = [(m, "#637080") for m in self.avatar_meshes] + [(m, "#66d9a8") for m in self.garments]
-        points = []
-        for mesh, _color in all_meshes:
-            points.extend((p[axes[0]], p[axes[1]]) for p in mesh.render_positions)
-        if not points:
-            c.create_text(width/2, height/2, text="Import a COLLADA avatar and garment to begin",
-                          fill="#dce3ec", font=("TkDefaultFont", 15))
+        all_meshes = [(m, "#637080", "avatar") for m in self.avatar_meshes]
+        all_meshes += [(m, "#66d9a8", "garment") for m in self.garments]
+        source_points = [p for mesh, _, _ in all_meshes for p in mesh.render_positions]
+        if not source_points:
+            c.create_text(width/2, height/2,
+                text="Import a COLLADA avatar and garment to begin",
+                fill="#dce3ec", font=("TkDefaultFont", 15))
             return
-        min_x, max_x = min(p[0] for p in points), max(p[0] for p in points)
-        min_y, max_y = min(p[1] for p in points), max(p[1] for p in points)
-        span = max(max_x-min_x, max_y-min_y, 0.1)
-        factor = min((width-60)/span, (height-60)/span)
-        cx, cy = width/2, height/2
-        def screen(p):
-            return (cx + (p[0]-(min_x+max_x)/2)*factor,
-                    cy - (p[1]-(min_y+max_y)/2)*factor)
-        for mesh, color in all_meshes:
-            for tri in mesh.render_triangles:
-                coords = []
-                for index in tri:
-                    x, y = screen(mesh.render_positions[index])
-                    coords.extend((x, y))
-                c.create_polygon(*coords, fill="", outline=color, width=1)
+        try:
+            projected, depths = project_wireframe(
+                source_points, width, height, yaw=self.camera_yaw,
+                pitch=self.camera_pitch, zoom=self.camera_zoom,
+            )
+        except ValueError as exc:
+            c.create_text(width/2, height/2, text=str(exc), fill="#ff8b8b")
+            return
+        point_offset = 0
+        faces = []
+        for mesh, color, kind in all_meshes:
+            local_points = projected[point_offset:point_offset + len(mesh.render_positions)]
+            local_depths = depths[point_offset:point_offset + len(mesh.render_positions)]
+            for triangle in mesh.render_triangles:
+                if any(index < 0 or index >= len(local_points) for index in triangle):
+                    continue
+                face_depth = sum(local_depths[index] for index in triangle) / 3
+                faces.append((face_depth, tuple(local_points[index] for index in triangle),
+                              color, kind))
+            point_offset += len(mesh.render_positions)
+        # Painter's order keeps the far faces behind nearer faces.
+        for _depth, vertices, color, _kind in sorted(faces, key=lambda item: item[0]):
+            coords = [coordinate for point in vertices for coordinate in point]
+            c.create_polygon(*coords, fill="", outline=color, width=1)
         c.create_text(12, 12, anchor="nw",
-                      text=f"{projection}  |  avatar: grey  garment: mint",
-                      fill="#dce3ec")
+            text="Orbit: drag  |  Zoom: wheel  |  Avatar: grey  |  Garment: mint",
+            fill="#dce3ec")
 
     def export(self):
         if not self.garments:
