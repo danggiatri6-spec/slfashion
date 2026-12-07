@@ -6,8 +6,8 @@ UV/normal seams are represented by independent primitive indices.
 from __future__ import annotations
 
 from math import isfinite
-from pathlib import Path
-from urllib.parse import quote
+from pathlib import Path, PurePosixPath
+from urllib.parse import quote, unquote, urlsplit
 import xml.etree.ElementTree as ET
 
 _NS = "http://www.collada.org/2005/11/COLLADASchema"
