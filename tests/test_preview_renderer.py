@@ -20,3 +20,40 @@ def test_texture_loader_does_not_silently_accept_invalid_image(tmp_path):
     path.write_bytes(b"not an image")
     with pytest.raises(OSError):
         _load_texture(str(path))
+
+def test_obj_mtl_texture_is_visible_in_rendered_preview(tmp_path):
+    from PIL import Image
+    from core.importers.dispatch import import_garment_file
+    from core.preview.renderer import render_textured_scene
+
+    texture_path = tmp_path / "fabric.png"
+    Image.new("RGBA", (8, 8), (240, 12, 24, 255)).save(texture_path)
+    (tmp_path / "fabric.mtl").write_text(
+        "newmtl Fabric\\nKd 1 1 1\\nmap_Kd fabric.png\\n",
+        encoding="utf-8",
+    )
+    obj_path = tmp_path / "shirt.obj"
+    obj_path.write_text(
+        "mtllib fabric.mtl\\n"
+        "o Shirt\\n"
+        "v 0 0 0\\nv 1 0 0\\nv 0 1 0\\n"
+        "vt 0 0\\nvt 1 0\\nvt 0 1\\n"
+        "usemtl Fabric\\nf 1/1 2/2 3/3\\n",
+        encoding="utf-8",
+    )
+
+    meshes, detected_format = import_garment_file(obj_path)
+    assert detected_format == "obj"
+    assert len(meshes) == 1
+    mesh = meshes[0]
+    assert mesh.material_diffuse_texture == str(texture_path.resolve())
+
+    def fixed_projection(points, width, height, **_kwargs):
+        return (((2, 2), (29, 2), (2, 29)), (0.0, 0.0, 0.0))
+
+    frame = render_textured_scene(
+        [(mesh, "garment")], 32, 32,
+        yaw=0.0, pitch=0.0, zoom=1.0, project=fixed_projection,
+    )
+    # This pixel lies inside the triangle and must sample the MTL texture.
+    assert frame.getpixel((8, 8)) == (240, 12, 24, 255)

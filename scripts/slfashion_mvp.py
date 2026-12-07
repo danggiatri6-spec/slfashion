@@ -129,7 +129,7 @@ class SLFashionMVP(tk.Tk):
         self._load_builtin_avatar(profile_id)
 
     def open_garment(self):
-        paths = filedialog.askopenfilenames(filetypes=[("3D garments", "*.obj *.dae"), ("Wavefront OBJ", "*.obj"), ("COLLADA", "*.dae"), ("All files", "*.*")])
+        paths = filedialog.askopenfilenames(filetypes=[("Wavefront OBJ", "*.obj"), ("COLLADA", "*.dae"), ("All supported garments", "*.obj *.dae"), ("All files", "*.*")])
         if not paths:
             return
         try:
@@ -232,7 +232,9 @@ class SLFashionMVP(tk.Tk):
                 text="UV texture preview · synthetic avatar material (not SL baked skin)",
                 fill="#dce3ec")
         except Exception as exc:
-            c.create_text(width/2, height/2, text=f"Texture preview failed: {exc}",
+            message = f"Texture preview failed: {exc}"
+            self.status.set(message)
+            c.create_text(width/2, height/2, text=message,
                 fill="#ff8b8b", width=max(200,width-40))
 
     def export(self):
