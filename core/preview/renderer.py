@@ -51,8 +51,14 @@ def render_textured_scene(meshes,width,height,*,yaw,pitch,zoom,project):
             part=mesh.geometry_id.replace("avatar_","")
             texture=make_preview_skin(part)
         elif mesh.material_diffuse_texture:
-            try: texture=_load_texture(str(Path(mesh.material_diffuse_texture).resolve()))
-            except (OSError,ValueError): texture=None
+            texture_path = Path(mesh.material_diffuse_texture).resolve()
+            try:
+                texture = _load_texture(str(texture_path))
+            except (OSError, ValueError) as exc:
+                raise ValueError(
+                    f"Cannot load diffuse texture for {mesh.geometry_id}: "
+                    f"{texture_path} ({exc})"
+                ) from exc
         base=(202,151,126,255) if kind=="avatar" else (102,217,168,255)
         factor=mesh.material_diffuse_color
         color=tuple(int(base[i]*factor[i]) for i in range(3))+(255,)
@@ -60,6 +66,11 @@ def render_textured_scene(meshes,width,height,*,yaw,pitch,zoom,project):
             if any(i<0 or i>=n for i in tri): continue
             screen=tuple(xy[i] for i in tri)
             uv=tuple(uv_values[i][:2] for i in tri) if uv_values and all(i<len(uv_values) and uv_values[i] is not None for i in tri) else None
+            if texture is not None and uv is None:
+                raise ValueError(
+                    f"{mesh.geometry_id} has a diffuse texture but no complete UV coordinates "
+                    "on texture channel 0; the texture cannot be displayed."
+                )
             faces.append((sum(z[i] for i in tri)/3,screen,uv,texture,color))
         cursor+=n
     for _depth,screen,uv,texture,color in sorted(faces,key=lambda item:item[0]):

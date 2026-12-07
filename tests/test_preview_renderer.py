@@ -1,5 +1,5 @@
 import pytest
-from core.preview.renderer import _affine
+from core.preview.renderer import _affine, _load_texture
 
 
 def test_affine_maps_screen_triangle_to_uv_pixels():
@@ -13,3 +13,10 @@ def test_affine_maps_screen_triangle_to_uv_pixels():
 
 def test_affine_rejects_degenerate_triangle():
     assert _affine(((0,0),(1,1),(2,2)),((0,0),(1,0),(0,1)),(16,16)) is None
+
+
+def test_texture_loader_does_not_silently_accept_invalid_image(tmp_path):
+    path = tmp_path / "broken.png"
+    path.write_bytes(b"not an image")
+    with pytest.raises(OSError):
+        _load_texture(str(path))
