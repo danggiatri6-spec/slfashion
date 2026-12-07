@@ -34,7 +34,7 @@ def detect_garment_format(path: str | Path) -> str:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        token = stripped.split(None, 1)[0]
+        token = stripped.split(None, 1)[0].upper()
         if token in records:
             return "obj"
         # Unknown OBJ directives are allowed, but a binary/non-text file is not.

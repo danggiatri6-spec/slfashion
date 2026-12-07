@@ -112,7 +112,7 @@ def test_obj_mtl_map_kd_supports_options_and_spaces_in_filename(tmp_path: Path):
 def test_obj_parser_reports_empty_and_binary_files(tmp_path: Path):
     empty = tmp_path / "empty.obj"
     empty.write_text("", encoding="utf-8")
-    with pytest.raises(ValueError, match="does not look like"):
+    with pytest.raises(ValueError, match="file is empty"):
         detect_garment_format(empty)
     binary = tmp_path / "model.obj"
     binary.write_bytes(b"\x00\x01\x02")
