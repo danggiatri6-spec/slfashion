@@ -176,3 +176,53 @@ def test_scene_writer_generates_inverse_bind_matrices_from_profile(tmp_path):
     parsed = parse_collada_skins(path, profile)[0]
     assert parsed.inverse_bind_matrices[0][11] == -1.
     assert parsed.inverse_bind_matrices[1][11] == -1.5
+
+
+def test_skinned_scene_binds_material_texture_to_controller_instance():
+    import xml.etree.ElementTree as ET
+    from dataclasses import replace
+    from core.export.collada_writer import serialize_collada_skinned_scene
+
+    mesh = replace(
+        _mesh(),
+        material_name="Cotton",
+        material_diffuse_color=(0.8, 0.7, 0.6, 1.0),
+        render_texcoords=((0, ((0., 0.), (1., 0.), (0., 1.))),),
+        texcoords=((0, "uv", ((0., 0.), (1., 0.), (0., 1.))),),
+    )
+    profile = SkeletonProfile(
+        profile_id="test", version="1", label="test",
+        bones=(Bone("mPelvis"),), max_bones_per_mesh=110,
+    )
+    skin = ColladaSkin(
+        "cloth-skin", "body", ("mPelvis",),
+        ({"mPelvis": 1.0}, {"mPelvis": 1.0}, {"mPelvis": 1.0}),
+        None,
+    )
+    xml = serialize_collada_skinned_scene(
+        [mesh], [skin], profile,
+        material_texture_uris={"Cotton": "materials/fabric%20albedo.png"},
+    )
+    root = ET.fromstring(xml)
+    ns = {"c": "http://www.collada.org/2005/11/COLLADASchema"}
+
+    material = root.find(".//c:library_materials/c:material[@name='Cotton']", ns)
+    assert material is not None
+    material_id = material.get("id")
+    image_uri = root.find(".//c:library_images/c:image/c:init_from", ns)
+    assert image_uri is not None
+    assert image_uri.text == "materials/fabric%20albedo.png"
+
+    instance = root.find(".//c:instance_controller", ns)
+    assert instance is not None
+    binding = instance.find("c:bind_material/c:technique_common/c:instance_material", ns)
+    assert binding is not None
+    assert binding.get("symbol") == "Cotton"
+    assert binding.get("target") == "#" + material_id
+    vertex_input = binding.find("c:bind_vertex_input", ns)
+    assert vertex_input is not None
+    assert vertex_input.attrib == {
+        "semantic": "CHANNEL0", "input_semantic": "TEXCOORD", "input_set": "0"
+    }
+    triangles = root.find(".//c:geometry/c:mesh/c:triangles", ns)
+    assert triangles is not None and triangles.get("material") == "Cotton"
