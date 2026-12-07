@@ -1,3 +1,4 @@
+import pytest
 from core.export.collada_mesh import ColladaMesh, parse_collada_meshes
 from core.export.collada_writer import serialize_collada_geometry
 
