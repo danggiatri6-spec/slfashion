@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from math import isfinite
 from pathlib import Path
+from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
 _NS = "http://www.collada.org/2005/11/COLLADASchema"
