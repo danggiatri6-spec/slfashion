@@ -26,4 +26,4 @@ include = ["core*", "templates*", "scripts*"]
 exclude = ["tests*", "vendor*"]
 
 [tool.setuptools.package-data]
-templates = ["skeletons/*.json"]
+templates = ["skeletons/*.json", "avatars/*.llm", "avatars/*.xml", "avatars/*.json"]

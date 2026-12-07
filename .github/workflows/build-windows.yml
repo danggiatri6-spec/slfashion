@@ -33,7 +33,7 @@ jobs:
       - name: Build standalone Windows application
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed --name SLFashion --add-data "templates/skeletons/sl-bento.json;templates/skeletons" scripts/slfashion_mvp.py
+          python -m PyInstaller --noconfirm --clean --windowed --name SLFashion --add-data "templates/skeletons/sl-bento.json;templates/skeletons" --add-data "templates/avatars;templates/avatars" scripts/slfashion_mvp.py
           if (-not (Test-Path "dist/SLFashion/SLFashion.exe")) {
             throw "PyInstaller did not produce dist/SLFashion/SLFashion.exe"
           }

@@ -1,0 +1,28 @@
+{
+  "catalog_version": 1,
+  "source": "https://github.com/secondlife/viewer/tree/dafb28b207a4c0f96235a3789f289d5c843025a2/indra/newview/character",
+  "source_revision": "dafb28b207a4c0f96235a3789f289d5c843025a2",
+  "license": "LGPL-2.1 (upstream Second Life Viewer repository; preserve notices and license)",
+  "coordinate_system": "Second Life avatar coordinates, Z-up, metres",
+  "body_parts": [
+    {"id": "head", "file": "avatar_head.llm", "vertices": 1132, "faces": 1844},
+    {"id": "upper_body", "file": "avatar_upper_body.llm", "vertices": 2211, "faces": 3688},
+    {"id": "lower_body", "file": "avatar_lower_body.llm", "vertices": 977, "faces": 1654}
+  ],
+  "profiles": {
+    "female": {"label": "Female", "morphs": {}},
+    "male": {
+      "label": "Male",
+      "morphs": {
+        "avatar_head": {"Male_Head": 1.0},
+        "avatar_upper_body": {"Male_Torso": 1.0},
+        "avatar_lower_body": {"Male_Legs": 1.0, "Male_Package": 1.0}
+      }
+    }
+  },
+  "notes": [
+    "Male and female bodies share the viewer's native base mesh files; the male preset applies the viewer's built-in male shape morph targets.",
+    "This is the default base shape preset, not the full avatar shape slider/morph system.",
+    "The avatar_lad.xml and avatar_skeleton.xml sources are included for future shape-slider and rig-profile integration."
+  ]
+}

@@ -1,8 +1,8 @@
-"""SLFashion MVP desktop app (stdlib Tkinter).
+"""SLFashion desktop MVP with bundled native male/female SL avatar bodies.
 
-Workflow: import an avatar for reference, import a COLLADA garment mesh,
-adjust translation/scale, preview orthographic wireframe, auto-weight and
-export a skinned COLLADA scene. The auto-weight stage is an initial heuristic.
+Workflow: choose a built-in Linden avatar, import a garment mesh, adjust
+translation/scale, preview, auto-weight and export a skinned COLLADA scene.
+The auto-weight stage is an initial heuristic.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from core.export.collada_mesh import parse_collada_meshes
 from core.export.collada_writer import write_collada_skinned_scene
-from core.importers.collada_avatar import parse_collada_avatar, avatar_validation_report
+from core.avatars import load_builtin_avatar
 from core.rigging.autoweight import auto_weight_mesh
 from core.export.collada_skin import ColladaSkin
 from core.skeleton import load_profile
@@ -39,21 +39,28 @@ class SLFashionMVP(tk.Tk):
         self.profile = load_profile(PROFILE_PATH)
         self.avatar_meshes = []
         self.garments = []
-        self.avatar_path = None
+        self.avatar_gender = tk.StringVar(value="Female")
         self.camera_yaw = 0.65
         self.camera_pitch = 0.18
         self.camera_zoom = 1.0
         self._drag_origin = None
         self.scale = [tk.DoubleVar(value=1.0) for _ in range(3)]
         self.offset = [tk.DoubleVar(value=0.0) for _ in range(3)]
-        self.status = tk.StringVar(value="Import an avatar reference and a garment COLLADA file.")
+        self.status = tk.StringVar(value="Loading built-in Second Life avatar...")
         self._build()
+        self._load_builtin_avatar("female", redraw=False)
         self.bind("<Configure>", lambda _e: self.after_idle(self.draw))
 
     def _build(self):
         bar = ttk.Frame(self, padding=8)
         bar.pack(fill="x")
-        ttk.Button(bar, text="Open Avatar", command=self.open_avatar).pack(side="left", padx=3)
+        ttk.Label(bar, text="Built-in Avatar:").pack(side="left", padx=(3, 2))
+        self.avatar_selector = ttk.Combobox(
+            bar, textvariable=self.avatar_gender, values=("Female", "Male"),
+            state="readonly", width=9,
+        )
+        self.avatar_selector.pack(side="left", padx=3)
+        self.avatar_selector.bind("<<ComboboxSelected>>", self._on_avatar_change)
         ttk.Button(bar, text="Import Garment", command=self.open_garment).pack(side="left", padx=3)
         ttk.Button(bar, text="Export Skinned DAE", command=self.export).pack(side="left", padx=3)
         ttk.Button(bar, text="Reset View", command=self.reset_view).pack(side="left", padx=(12, 3))
@@ -80,10 +87,10 @@ class SLFashionMVP(tk.Tk):
         ttk.Button(left, text="Apply transform", command=self.apply_transform).pack(fill="x", pady=8)
         ttk.Label(left, text="MVP notes", font=("TkDefaultFont", 10, "bold")).pack(anchor="w", pady=(10, 3))
         ttk.Label(left, text=(
-            "• Preview is a wireframe orthographic view\n"
-            "• Auto-weights use nearest-joint distances\n"
-            "• Review deformation before uploading\n"
-            "• Export contains a profile-derived Bento rig"
+            "• Native Linden head and body meshes are built in\n"
+            "• Switch between male and female base shapes\n"
+            "• Auto-weights are an initial heuristic\n"
+            "• Review deformation before SL upload"
         ), justify="left", wraplength=245).pack(anchor="w")
         self.canvas = tk.Canvas(right, background="#171b22", highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
@@ -94,24 +101,25 @@ class SLFashionMVP(tk.Tk):
         self.canvas.bind("<Button-5>", lambda _e: self.change_zoom(1 / 1.12))
         ttk.Label(self, textvariable=self.status, relief="sunken", anchor="w", padding=5).pack(fill="x")
 
-    def open_avatar(self):
-        path = filedialog.askopenfilename(filetypes=[("COLLADA", "*.dae"), ("All files", "*.*")])
-        if not path:
-            return
+    def _load_builtin_avatar(self, profile_id: str, *, redraw: bool = True):
         try:
-            avatar = parse_collada_avatar(path, self.profile)
-            self.avatar_meshes = [replace(mesh, positions=mesh.sl_positions,
-                render_positions=mesh.sl_render_positions, unit_meter=1.0, up_axis="Z_UP")
-                for mesh in avatar.meshes]
-            self.avatar_path = path
-            report = avatar_validation_report(avatar)
+            self.avatar_meshes = list(load_builtin_avatar(profile_id))
+            label = "Female" if profile_id == "female" else "Male"
             self.status.set(
-                f"Avatar loaded: {len(avatar.meshes)} meshes, "
-                f"{report['joint_node_count']} joints, {len(avatar.skins)} controllers."
+                f"Built-in Linden {label} avatar loaded: "
+                f"{sum(len(mesh.positions) for mesh in self.avatar_meshes)} vertices "
+                f"across {len(self.avatar_meshes)} body meshes."
             )
-            self.draw()
+            if redraw:
+                self.draw()
         except Exception as exc:
-            messagebox.showerror("Avatar import failed", str(exc))
+            self.avatar_meshes = []
+            self.status.set(f"Built-in avatar load failed: {exc}")
+            messagebox.showerror("Built-in avatar load failed", str(exc))
+
+    def _on_avatar_change(self, _event=None):
+        profile_id = "male" if self.avatar_gender.get().lower() == "male" else "female"
+        self._load_builtin_avatar(profile_id)
 
     def open_garment(self):
         paths = filedialog.askopenfilenames(filetypes=[("COLLADA", "*.dae"), ("All files", "*.*")])
@@ -203,7 +211,7 @@ class SLFashionMVP(tk.Tk):
         source_points = [p for mesh, _, _ in all_meshes for p in mesh.render_positions]
         if not source_points:
             c.create_text(width/2, height/2,
-                text="Import a COLLADA avatar and garment to begin",
+                text="Built-in Second Life avatar is unavailable. Check bundled avatar assets.",
                 fill="#dce3ec", font=("TkDefaultFont", 15))
             return
         try:
