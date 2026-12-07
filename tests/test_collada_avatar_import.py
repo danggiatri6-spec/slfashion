@@ -142,3 +142,77 @@ def test_avatar_node_matrix_uses_collada_row_major_translation(tmp_path):
     assert world[7] == pytest.approx(0.0)
     assert world[11] == pytest.approx(1.067015)
     assert world[12:15] == pytest.approx((0.0, 0.0, 0.0))
+
+
+def _bind_pose_fixture(tmp_path, joint_names, inverse_matrices, *, child_node=True):
+    matrix_source = " ".join(inverse_matrices)
+    names = " ".join(joint_names)
+    profile_bones = (Bone("root"), Bone("child", "root")) if child_node else (Bone("root"),)
+    allowed = frozenset(joint_names)
+    dae = f"""<COLLADA>
+    <library_geometries><geometry id="body"><mesh>
+      <source id="pos"><float_array id="pa" count="9">0 0 0 1 0 0 0 1 0</float_array>
+        <technique_common><accessor count="3" stride="3"/></technique_common></source>
+      <vertices id="verts"><input semantic="POSITION" source="#pos"/></vertices>
+      <triangles count="1"><input semantic="VERTEX" source="#verts"/><p>0 1 2</p></triangles>
+    </mesh></geometry></library_geometries>
+    <library_controllers><controller id="skin"><skin source="#body">
+      <source id="j"><Name_array id="ja" count="{len(joint_names)}">{names}</Name_array></source>
+      <source id="ib"><float_array id="iba" count="{16 * len(matrix_source.split()) // 16}">{matrix_source}</float_array>
+        <technique_common><accessor source="#iba" count="{len(joint_names)}" stride="16"/></technique_common></source>
+      <source id="w"><float_array id="wa" count="1">1</float_array></source>
+      <joints><input semantic="JOINT" source="#j"/><input semantic="INV_BIND_MATRIX" source="#ib"/></joints>
+      <vertex_weights count="3"><input semantic="JOINT" source="#j" offset="0"/>
+        <input semantic="WEIGHT" source="#w" offset="1"/>
+        <vcount>1 1 1</vcount><v>0 0 0 0 0 0</v></vertex_weights>
+    </skin></controller></library_controllers>
+    <library_visual_scenes><visual_scene id="Scene">
+      <node id="root-node" sid="root" type="JOINT"><translate>0 0 2</translate>
+        {('<node id="child-node" sid="child" type="JOINT"><translate>0 1 0</translate></node>' if child_node else '')}
+      </node>
+      <node id="garment"><instance_controller url="#skin"><skeleton>#root-node</skeleton></instance_controller></node>
+    </visual_scene></library_visual_scenes>
+    <scene><instance_visual_scene url="#Scene"/></scene></COLLADA>"""
+    path = tmp_path / "bind-fixture.dae"
+    path.write_text(dae, encoding="utf-8")
+    profile = SkeletonProfile(
+        "test", "1", "test", profile_bones, max_bones_per_mesh=len(joint_names),
+        max_influences_per_vertex=4, allowed_bones=allowed)
+    return parse_collada_avatar(path, profile)
+
+
+def test_bind_pose_report_checks_world_and_skeleton_object_spaces(tmp_path):
+    from core.importers.collada_avatar import avatar_bind_pose_report
+    inverse_root = "1 0 0 0 0 1 0 0 0 0 1 -2 0 0 0 1"
+    inverse_child = "1 0 0 0 0 1 0 -1 0 0 1 -2 0 0 0 1"
+    avatar = _bind_pose_fixture(tmp_path, ("root", "child"),
+                                (inverse_root, inverse_child))
+    report = avatar_bind_pose_report(avatar)
+    assert report["pass_count"] == 1
+    assert report["fail_count"] == 0
+    item = report["controllers"][0]
+    assert item["status"] == "consistent_in_both_spaces"
+    assert item["world_space"]["max_vertex_residual"] == pytest.approx(0)
+    assert item["skeleton_object_space"]["max_vertex_residual"] == pytest.approx(0)
+
+
+def test_bind_pose_report_detects_inconsistent_joint_inverse_bind(tmp_path):
+    from core.importers.collada_avatar import avatar_bind_pose_report
+    inverse_root = "1 0 0 0 0 1 0 0 0 0 1 -2 0 0 0 1"
+    wrong_child = "1 0 0 0 0 1 0 -9 0 0 1 -2 0 0 0 1"
+    avatar = _bind_pose_fixture(tmp_path, ("root", "child"),
+                                (inverse_root, wrong_child))
+    report = avatar_bind_pose_report(avatar)
+    assert report["fail_count"] == 1
+    assert report["controllers"][0]["status"] == "bind_pose_inconsistent"
+
+
+def test_bind_pose_report_marks_single_joint_palette_inconclusive(tmp_path):
+    from core.importers.collada_avatar import avatar_bind_pose_report
+    inverse_root = "1 0 0 0 0 1 0 0 0 0 1 -2 0 0 0 1"
+    avatar = _bind_pose_fixture(tmp_path, ("root",), (inverse_root,),
+                                child_node=False)
+    report = avatar_bind_pose_report(avatar)
+    assert report["pass_count"] == 0
+    assert report["inconclusive_count"] == 1
+    assert report["controllers"][0]["status"] == "insufficient_joint_palette_for_consistency_check"

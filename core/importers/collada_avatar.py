@@ -329,3 +329,182 @@ def avatar_validation_report(avatar: ColladaAvatar) -> dict:
         "instance_count": len(avatar.instances),
         "controllers": controllers,
     }
+
+
+def _inverse_matrix4(matrix):
+    rows = [
+        [float(matrix[r * 4 + c]) for c in range(4)] +
+        [1.0 if r == c else 0.0 for c in range(4)]
+        for r in range(4)
+    ]
+    for column in range(4):
+        pivot = max(range(column, 4), key=lambda row: abs(rows[row][column]))
+        if abs(rows[pivot][column]) <= 1e-12:
+            raise ValueError("singular 4x4 matrix")
+        rows[column], rows[pivot] = rows[pivot], rows[column]
+        divisor = rows[column][column]
+        rows[column] = [value / divisor for value in rows[column]]
+        for row in range(4):
+            if row == column:
+                continue
+            factor = rows[row][column]
+            rows[row] = [rows[row][i] - factor * rows[column][i]
+                         for i in range(8)]
+    return tuple(rows[r][c + 4] for r in range(4) for c in range(4))
+
+
+def _matrix_delta(a, b):
+    return max(abs(float(x) - float(y)) for x, y in zip(a, b))
+
+
+def _transform_point4(matrix, point):
+    x, y, z = map(float, point)
+    out = tuple(matrix[r * 4] * x + matrix[r * 4 + 1] * y
+                + matrix[r * 4 + 2] * z + matrix[r * 4 + 3]
+                for r in range(4))
+    if abs(out[3]) <= 1e-12:
+        raise ValueError("transformed point has zero homogeneous coordinate")
+    return tuple(out[i] / out[3] for i in range(3))
+
+
+def _bind_candidate_metrics(mesh, skin, joint_products, tolerance):
+    if not joint_products:
+        return {"matrix_residual": None, "max_vertex_residual": None,
+                "passes_tolerance": False}
+    reference = joint_products[0][1]
+    matrix_residual = max(_matrix_delta(reference, matrix)
+                          for _, matrix in joint_products)
+    bind_shape = skin.bind_shape_matrix or IDENTITY
+    effective = _mul(reference, bind_shape)
+    by_name = {name: _mul(matrix, bind_shape) for name, matrix in joint_products}
+    max_vertex_residual = 0.0
+    for vertex_index, influences in enumerate(skin.vertices):
+        positive = [name for name, weight in influences.items() if weight > 0]
+        if not positive or vertex_index >= len(mesh.positions):
+            continue
+        reference_point = _transform_point4(effective, mesh.positions[vertex_index])
+        for name in positive:
+            point = _transform_point4(by_name[name], mesh.positions[vertex_index])
+            error = sum((point[i] - reference_point[i]) ** 2
+                        for i in range(3)) ** 0.5
+            max_vertex_residual = max(max_vertex_residual, error)
+    return {
+        "matrix_residual": matrix_residual,
+        "max_vertex_residual": max_vertex_residual,
+        "passes_tolerance": matrix_residual <= tolerance and max_vertex_residual <= tolerance,
+    }
+
+
+def avatar_bind_pose_report(avatar: ColladaAvatar, *, tolerance: float = 1e-4) -> dict:
+    """Measure cross-joint bind consistency in world and skeleton-object spaces.
+
+    COLLADA permits both spaces. This diagnostic deliberately does not assume
+    the common bind transform is identity; shared absolute offsets therefore
+    require independent calibration and cannot be detected by this test alone.
+    """
+    if not isfinite(tolerance) or tolerance < 0:
+        raise ValueError("tolerance must be finite and non-negative")
+    node_by_id = {node.node_id: node for node in avatar.nodes if node.node_id}
+    nodes_by_joint = {}
+    for node in avatar.nodes:
+        for key in (node.sid, node.name, node.node_id):
+            if key:
+                nodes_by_joint.setdefault(key, []).append(node)
+    mesh_by_id = {mesh.geometry_id: mesh for mesh in avatar.meshes}
+    skins_by_id = {skin.controller_id: skin for skin in avatar.skins}
+    reports = []
+    for instance in avatar.instances:
+        if instance.kind != "controller":
+            continue
+        skin = skins_by_id[instance.target_id]
+        mesh = mesh_by_id[skin.source_geometry_id]
+        base = {
+            "controller_id": skin.controller_id,
+            "geometry_id": skin.source_geometry_id,
+            "instance_node_path": list(instance.node_path),
+            "controller_node_world_matrix": list(instance.world_matrix),
+            "joint_count": len(skin.joints),
+            "vertex_count": len(mesh.positions),
+        }
+        if not skin.inverse_bind_matrices:
+            reports.append({**base, "status": "missing_inverse_bind_matrices"})
+            continue
+        if len(skin.joints) < 2:
+            reports.append({**base, "status": "insufficient_joint_palette_for_consistency_check"})
+            continue
+        resolved = {}
+        for joint_name in skin.joints:
+            matches = nodes_by_joint.get(joint_name, [])
+            if instance.skeleton_roots:
+                root_paths = [node_by_id[root].node_path for root in instance.skeleton_roots
+                              if root in node_by_id]
+                matches = [node for node in matches if any(
+                    node.node_path[:len(path)] == path for path in root_paths)]
+            if len(matches) != 1:
+                resolved = {}
+                break
+            resolved[joint_name] = matches[0]
+        if len(resolved) != len(skin.joints):
+            reports.append({**base, "status": "unresolved_joint_nodes"})
+            continue
+        world_products = [
+            (name, _mul(resolved[name].world_matrix, inverse_bind))
+            for name, inverse_bind in zip(skin.joints, skin.inverse_bind_matrices)
+        ]
+        world_metrics = _bind_candidate_metrics(mesh, skin, world_products, tolerance)
+        relative_metrics = None
+        root_id = instance.skeleton_roots[0] if len(instance.skeleton_roots) == 1 else None
+        if len(instance.skeleton_roots) > 1:
+            relative_metrics = {
+                "matrix_residual": None, "max_vertex_residual": None,
+                "passes_tolerance": False,
+                "error": "multiple skeleton roots require per-root space evaluation",
+            }
+        elif root_id:
+            root = node_by_id.get(root_id)
+            if root is not None:
+                try:
+                    inverse_root = _inverse_matrix4(root.world_matrix)
+                    relative_products = [
+                        (name, _mul(_mul(inverse_root, resolved[name].world_matrix), inverse_bind))
+                        for name, inverse_bind in zip(skin.joints, skin.inverse_bind_matrices)
+                    ]
+                    relative_metrics = _bind_candidate_metrics(
+                        mesh, skin, relative_products, tolerance)
+                except ValueError:
+                    relative_metrics = {
+                        "matrix_residual": None, "max_vertex_residual": None,
+                        "passes_tolerance": False,
+                        "error": "singular skeleton root world matrix",
+                    }
+        world_pass = world_metrics["passes_tolerance"]
+        relative_pass = bool(relative_metrics and relative_metrics["passes_tolerance"])
+        if world_pass and relative_pass:
+            status = "consistent_in_both_spaces"
+        elif world_pass:
+            status = "consistent_world_space"
+        elif relative_pass:
+            status = "consistent_skeleton_object_space"
+        else:
+            status = "bind_pose_inconsistent"
+        reports.append({
+            **base,
+            "status": status,
+            "tolerance": tolerance,
+            "world_space": world_metrics,
+            "skeleton_object_space": relative_metrics,
+            "skeleton_roots": list(instance.skeleton_roots),
+        })
+    return {
+        "tolerance": tolerance,
+        "controller_instance_count": len(reports),
+        "pass_count": sum(item["status"].startswith("consistent_") for item in reports),
+        "fail_count": sum(item["status"] == "bind_pose_inconsistent" for item in reports),
+        "inconclusive_count": sum(
+            item["status"] in {
+                "missing_inverse_bind_matrices",
+                "insufficient_joint_palette_for_consistency_check",
+                "unresolved_joint_nodes",
+            } for item in reports),
+        "controllers": reports,
+    }

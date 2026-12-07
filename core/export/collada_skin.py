@@ -1,8 +1,7 @@
 """COLLADA skin-controller reader (stdlib only).
 
-Public matrices are row-major 4x4 tuples acting on column vectors. COLLADA
-serializes matrix elements row-by-row for readability while defining column
-matrices; conversion at this boundary is intentional.
+Public matrices are row-major 4x4 tuples acting on column vectors. COLLADA 1.4
+writes matrix values row-by-row; parsing therefore preserves their order.
 """
 from __future__ import annotations
 from dataclasses import dataclass, replace

@@ -55,3 +55,26 @@ candidate independently.
   https://github.com/LittleBitwise/Second-Life-Skeleton
 - Candidate DAE:
   https://github.com/LittleBitwise/Second-Life-Skeleton/blob/main/default-blender-deform-bones.dae
+
+
+## Bind-pose consistency inspection
+
+The avatar inspector now emits a separate `bind_pose_consistency` section. It
+compares each controller's joint-world × inverse-bind products across its joint
+palette and measures the resulting per-vertex influence disagreement. It
+reports both world-space and skeleton-root-relative interpretations because
+COLLADA 1.4.1 permits both; the controller instance transform is retained in
+the report for downstream scene composition.
+
+This is a consistency diagnostic, not proof of the original authoring bind
+pose: if every inverse-bind matrix shares the same erroneous common transform,
+cross-joint consistency alone cannot detect that absolute offset. A palette
+with fewer than two joints is therefore reported as insufficient rather than
+being declared valid. The external candidate DAE remains unvendored because
+its repository does not currently provide a clear redistribution license.
+
+Run:
+
+```bash
+python -m scripts.inspect_collada_avatar avatar.dae templates/skeletons/sl-bento.json
+```
