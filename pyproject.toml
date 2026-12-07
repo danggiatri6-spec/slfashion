@@ -9,6 +9,9 @@ description = "Standalone Second Life rig-aware garment tooling"
 requires-python = ">=3.10"
 dependencies = []
 
+[project.scripts]
+slfashion = "scripts.slfashion_mvp:main"
+
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 geometry = ["scipy>=1.10"]
@@ -19,7 +22,7 @@ pythonpath = ["."]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["core*", "templates*"]
+include = ["core*", "templates*", "scripts*"]
 exclude = ["tests*", "scripts*", "vendor*"]
 
 [tool.setuptools.package-data]

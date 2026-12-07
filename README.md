@@ -3,12 +3,14 @@
 A standalone Python desktop prototype for a basic Second Life garment workflow.
 It has no Blender runtime dependency and uses the standard-library Tkinter UI.
 
-## Run
+## Install and run
 
 ```bash
 python -m pip install -e .
-python -m scripts.slfashion_mvp
+slfashion
 ```
+
+From a source checkout, you can also run `python -m scripts.slfashion_mvp`.
 
 ## MVP workflow
 
