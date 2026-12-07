@@ -22,6 +22,30 @@ def _numbers(values):
     return " ".join(format(float(value), ".9g") for value in values)
 
 
+def _validate_material_color(color, name):
+    try:
+        values = tuple(float(value) for value in color)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"Material {name!r} diffuse color must contain four finite values in [0, 1]") from exc
+    if len(values) != 4 or not all(isfinite(value) and 0.0 <= value <= 1.0 for value in values):
+        raise ValueError(f"Material {name!r} diffuse color must contain four finite values in [0, 1]")
+    return values
+
+
+def _validate_material_texture_uri(uri):
+    if not isinstance(uri, str) or not uri.strip():
+        raise ValueError("unsafe material texture URI: expected a non-empty relative path")
+    decoded = unquote(uri)
+    path = PurePosixPath(decoded)
+    if (
+        "\\\\" in decoded or ":" in decoded or "?" in decoded or "#" in decoded
+        or path.is_absolute() or decoded.startswith("/")
+        or any(part in {"", ".", ".."} for part in decoded.split("/"))
+    ):
+        raise ValueError(f"unsafe material texture URI {uri!r}")
+    return uri
+
+
 def _validate_mesh(mesh):
     if not mesh.geometry_id:
         raise ValueError("geometry_id must not be empty")
