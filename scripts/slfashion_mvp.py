@@ -277,8 +277,6 @@ class SLFashionMVP(tk.Tk):
             for mesh, skin in zip(self.garments, skins):
                 names = tuple(b.name for b in self.profile.bones if b.name in set(skin.joints))
                 normalized.append(replace(skin, joints=names))
-            write_collada_skinned_scene(path, self.garments, normalized, self.profile,
-                                        unit_meter=1.0, up_axis="Z_UP")
             material_records = {}
             for mesh in self.garments:
                 if not mesh.material_name:
@@ -286,15 +284,31 @@ class SLFashionMVP(tk.Tk):
                 textures = ()
                 if mesh.material_diffuse_texture:
                     textures = (TextureMap("base_color", mesh.material_diffuse_texture, uv_set=0),)
-                material_records.setdefault(mesh.material_name, GarmentMaterial(
+                record = GarmentMaterial(
                     name=mesh.material_name, textures=textures,
-                    base_color_factor=mesh.material_diffuse_color,
-                ))
+                    base_color_factor=mesh.material_diffuse_color)
+                previous = material_records.get(mesh.material_name)
+                if previous and previous != record:
+                    raise ValueError(f"Material {mesh.material_name!r} has conflicting definitions")
+                material_records[mesh.material_name] = record
+            texture_uris = {}
             if material_records:
                 bundle_path = Path(path).with_suffix("").with_name(Path(path).stem + "_materials")
-                export_material_bundle(material_records.values(), bundle_path)
-                self.status.set(f"Exported skinned meshes and {len(material_records)} material(s): {path}")
-            self.status.set(f"Exported {len(self.garments)} skinned mesh(es): {path}")
+                manifest_path = export_material_bundle(material_records.values(), bundle_path)
+                import json
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                for record in manifest["materials"]:
+                    base = record.get("textures", {}).get("base_color")
+                    if base:
+                        texture_uris[record["name"]] = (
+                            bundle_path.name + "/" + base["uri"]).replace("\\", "/")
+            write_collada_skinned_scene(
+                path, self.garments, normalized, self.profile,
+                unit_meter=1.0, up_axis="Z_UP",
+                material_texture_uris=texture_uris)
+            self.status.set(
+                f"Exported {len(self.garments)} skinned mesh(es), "
+                f"{len(material_records)} material(s): {path}")
             messagebox.showinfo("Export complete",
                 "COLLADA skinned scene exported. Auto-weights are a starting point; "
                 "test deformation and validate in Second Life before upload.")

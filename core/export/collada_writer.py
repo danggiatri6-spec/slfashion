@@ -52,7 +52,67 @@ def _source(parent, source_id, records, params):
         ET.SubElement(accessor, _tag("param"), {"name": param, "type": "float"})
 
 
-def serialize_collada_geometry(meshes, *, unit_meter=1.0, up_axis="Z_UP") -> str:
+
+def _append_material_libraries(root, meshes, texture_uris):
+    records = {}
+    for mesh in meshes:
+        name = getattr(mesh, "material_name", None)
+        if not name:
+            continue
+        color = tuple(getattr(mesh, "material_diffuse_color", (1, 1, 1, 1)))
+        uri = (texture_uris or {}).get(name)
+        if name in records and records[name] != (color, uri):
+            raise ValueError(f"Conflicting definitions for COLLADA material {name!r}")
+        records[name] = (color, uri)
+    if not records:
+        return
+    images = ET.SubElement(root, _tag("library_images"))
+    effects = ET.SubElement(root, _tag("library_effects"))
+    materials = ET.SubElement(root, _tag("library_materials"))
+    ids = {}
+    for index, (name, (color, uri)) in enumerate(sorted(records.items())):
+        key = f"slf-material-{index:04d}"
+        ids[name] = key + "-material"
+        if uri:
+            image_id = key + "-image"
+            image = ET.SubElement(images, _tag("image"), {"id": image_id, "name": name})
+            ET.SubElement(image, _tag("init_from")).text = uri.replace("\\", "/")
+        effect_id = key + "-effect"
+        effect = ET.SubElement(effects, _tag("effect"), {"id": effect_id, "name": name})
+        profile = ET.SubElement(effect, _tag("profile_COMMON"))
+        if uri:
+            surface_sid, sampler_sid = key + "-surface", key + "-sampler"
+            surface_param = ET.SubElement(profile, _tag("newparam"), {"sid": surface_sid})
+            surface = ET.SubElement(surface_param, _tag("surface"), {"type": "2D"})
+            ET.SubElement(surface, _tag("init_from")).text = image_id
+            sampler_param = ET.SubElement(profile, _tag("newparam"), {"sid": sampler_sid})
+            sampler = ET.SubElement(sampler_param, _tag("sampler2D"))
+            ET.SubElement(sampler, _tag("source")).text = surface_sid
+        technique = ET.SubElement(profile, _tag("technique"), {"sid": "common"})
+        shader = ET.SubElement(technique, _tag("lambert"))
+        diffuse = ET.SubElement(shader, _tag("diffuse"))
+        if uri:
+            ET.SubElement(diffuse, _tag("texture"), {"texture": sampler_sid, "texcoord": "CHANNEL0"})
+        else:
+            ET.SubElement(diffuse, _tag("color")).text = _numbers(color)
+        material = ET.SubElement(materials, _tag("material"), {"id": ids[name], "name": name})
+        ET.SubElement(material, _tag("instance_effect"), {"url": "#" + effect_id})
+    return ids
+
+
+def _bind_mesh_material(instance, mesh, material_ids):
+    name = getattr(mesh, "material_name", None)
+    if not name or not material_ids or name not in material_ids:
+        return
+    bind = ET.SubElement(instance, _tag("bind_material"))
+    common = ET.SubElement(bind, _tag("technique_common"))
+    ET.SubElement(common, _tag("instance_material"), {
+        "symbol": name, "target": "#" + material_ids[name],
+        "bind_vertex_input": "",
+    })
+
+
+def serialize_collada_geometry(meshes, *, unit_meter=1.0, up_axis="Z_UP", material_texture_uris=None) -> str:
     """Serialize meshes as COLLADA 1.4 geometry; no skin or scene is implied."""
     if not isfinite(unit_meter) or unit_meter <= 0:
         raise ValueError("unit_meter must be finite and positive")
@@ -99,8 +159,10 @@ def serialize_collada_geometry(meshes, *, unit_meter=1.0, up_axis="Z_UP") -> str
         ET.SubElement(vertices, _tag("input"), {
             "semantic": "POSITION", "source": "#" + pos_id})
         for primitive_group in (mesh.render_triangles,):
-            triangles = ET.SubElement(node, _tag("triangles"), {
-                "count": str(len(primitive_group))})
+            tri_attrs = {"count": str(len(primitive_group))}
+            if getattr(mesh, "material_name", None):
+                tri_attrs["material"] = mesh.material_name
+            triangles = ET.SubElement(node, _tag("triangles"), tri_attrs)
             ET.SubElement(triangles, _tag("input"), {
                 "semantic": "VERTEX", "source": "#" + mesh.geometry_id + "-vertices",
                 "offset": "0"})
@@ -124,6 +186,7 @@ def serialize_collada_geometry(meshes, *, unit_meter=1.0, up_axis="Z_UP") -> str
                     for _set_id in valid_uv:
                         packed.append(render_index)
             ET.SubElement(triangles, _tag("p")).text = " ".join(map(str, packed))
+    material_ids = _append_material_libraries(root, meshes, material_texture_uris or {})
     ET.SubElement(root, _tag("scene"))
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
 
@@ -257,7 +320,7 @@ def _append_skin_controller(root, skin, position_count):
 
 
 def serialize_collada_skinned_geometry(meshes, skins, *, unit_meter=1.0,
-                                       up_axis="Z_UP") -> str:
+                                       up_axis="Z_UP", material_texture_uris=None) -> str:
     """Serialize geometry plus COLLADA skin controllers.
 
     This writes controller libraries and their joint/weight tables. It does
@@ -265,7 +328,8 @@ def serialize_collada_skinned_geometry(meshes, skins, *, unit_meter=1.0,
     """
     meshes = tuple(meshes)
     skins = tuple(skins)
-    xml = serialize_collada_geometry(meshes, unit_meter=unit_meter, up_axis=up_axis)
+    xml = serialize_collada_geometry(meshes, unit_meter=unit_meter, up_axis=up_axis,
+                                     material_texture_uris=material_texture_uris)
     root = ET.fromstring(xml)
     mesh_ids = {mesh.geometry_id: mesh for mesh in meshes}
     seen = set()
@@ -386,7 +450,8 @@ def serialize_collada_skinned_geometry_with_palette(meshes, skins, *, max_bones,
 
 def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices=None, *,
                                     unit_meter=1.0, up_axis="Z_UP",
-                                    max_bones=None, visual_scene_id="SLScene"):
+                                    max_bones=None, visual_scene_id="SLScene",
+                                    material_texture_uris=None):
     """Write a skinned COLLADA scene with a profile-derived joint hierarchy.
 
     If matrices are omitted, derive them from the pinned Viewer skeleton
@@ -423,7 +488,8 @@ def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices
     limit = profile.max_bones_per_mesh if max_bones is None else max_bones
     if limit:
         xml = serialize_collada_skinned_geometry_with_palette(
-            meshes, skins, max_bones=limit, unit_meter=unit_meter, up_axis=up_axis)
+            meshes, skins, max_bones=limit, unit_meter=unit_meter, up_axis=up_axis,
+            material_texture_uris=material_texture_uris)
         root = ET.fromstring(xml)
         # Recover the exact split geometry/controller IDs from serialized data.
         split_geometry_ids = {
@@ -440,7 +506,8 @@ def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices
             controller_pairs.append((controller_id, source))
     else:
         root = ET.fromstring(serialize_collada_skinned_geometry(
-            meshes, skins, unit_meter=unit_meter, up_axis=up_axis))
+            meshes, skins, unit_meter=unit_meter, up_axis=up_axis,
+            material_texture_uris=material_texture_uris))
         controller_pairs = [(skin.controller_id, skin.source_geometry_id) for skin in skins]
 
     bones = tuple(profile.bones)
@@ -495,6 +562,7 @@ def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices
         values.sort()
     roots.sort()
 
+    material_ids = {e.get("name"): e.get("id") for e in root.iter() if e.tag == _tag("material")}
     library = ET.SubElement(root, _tag("library_visual_scenes"))
     visual_scene = ET.SubElement(library, _tag("visual_scene"), {
         "id": visual_scene_id, "name": visual_scene_id})
@@ -521,6 +589,11 @@ def serialize_collada_skinned_scene(meshes, skins, profile, joint_local_matrices
             "url": "#" + controller_id})
         for root_name in roots:
             ET.SubElement(instance, _tag("skeleton")).text = "#" + root_name
+        source_mesh = next((m for m in meshes if m.geometry_id == _geometry_id), None)
+        if source_mesh is None:
+            source_mesh = next((m for m in meshes if _geometry_id.startswith(m.geometry_id + "-part")), None)
+        if source_mesh is not None:
+            _bind_mesh_material(instance, source_mesh, material_ids)
 
     scene = next((e for e in root if e.tag == _tag("scene")), None)
     if scene is None:
