@@ -60,8 +60,11 @@ def _append_material_libraries(root, meshes, texture_uris):
         name = getattr(mesh, "material_name", None)
         if not name:
             continue
-        color = tuple(getattr(mesh, "material_diffuse_color", (1, 1, 1, 1)))
+        color = _validate_material_color(
+            getattr(mesh, "material_diffuse_color", (1, 1, 1, 1)), name)
         uri = (texture_uris or {}).get(name)
+        if uri is not None:
+            uri = _validate_material_texture_uri(uri)
         if name in records and records[name] != (color, uri):
             raise ValueError(f"Conflicting definitions for COLLADA material {name!r}")
         records[name] = (color, uri)
