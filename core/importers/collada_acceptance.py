@@ -46,7 +46,11 @@ def validate_collada_avatar_import(avatar, *, bind_tolerance: float = 1e-4) -> d
         if not bind_items:
             issues.append("controller_has_no_bind_pose_report")
             bind_state = "failed"
-        elif any(item["status"] == "bind_pose_inconsistent" for item in bind_items):
+        elif any(
+            item["status"] == "bind_pose_inconsistent"
+            and not item.get("skeleton_object_space", {}).get("error")
+            for item in bind_items
+        ):
             issues.append("bind_pose_inconsistent")
             bind_state = "failed"
         elif any(item["status"] == "missing_inverse_bind_matrices" for item in bind_items):
