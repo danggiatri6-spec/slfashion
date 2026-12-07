@@ -92,7 +92,7 @@ def test_skinned_scene_exports_joint_hierarchy_and_controller_instances(tmp_path
                 0., 0., 1., 0., 0., 0., 0., 1.)
     profile = SkeletonProfile(
         profile_id="test", version="1", label="test",
-        bones=(Bone("mPelvis"), Bone("mTorso", parent="mPelvis")),
+        bones=(Bone("mPelvis", position=(0., 0., 0.), rotation=(0., 0., 0.), scale=(1., 1., 1.)), Bone("mTorso", parent="mPelvis")),
         max_bones_per_mesh=110)
     skin = ColladaSkin("body-skin", "body", ("mPelvis", "mTorso"),
                        ({"mPelvis": 1.}, {"mPelvis": 1.}, {"mTorso": 1.}),
