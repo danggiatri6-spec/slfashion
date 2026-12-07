@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
+import hashlib
 from pathlib import Path, PurePosixPath
 import shutil
 from typing import Iterable
@@ -105,7 +106,8 @@ def export_material_bundle(materials: Iterable[GarmentMaterial], output_dir: str
                 filename = source.name
                 previous = used_names.get(filename.casefold())
                 if previous is not None and previous != source:
-                    filename = f"{source.stem}_{abs(hash(str(source))) & 0xffffffff:08x}{suffix}"
+                    digest = hashlib.sha256(str(source).encode("utf-8")).hexdigest()[:8]
+                    filename = f"{source.stem}_{digest}{suffix}"
                 used_names[filename.casefold()] = source
                 destination = texture_dir / filename
                 shutil.copy2(source, destination)
