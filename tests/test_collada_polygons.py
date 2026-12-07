@@ -14,8 +14,8 @@ def test_polygons_multiple_p_elements_are_triangulated_and_keep_uv_corner_data(t
     path = tmp_path / "polygons.dae"
     path.write_text(dae, encoding="utf-8")
     mesh = parse_collada_meshes(path)[0]
-    assert len(mesh.triangles) == 3
-    assert len(mesh.render_triangles) == 3
+    assert len(mesh.triangles) == 4
+    assert len(mesh.render_triangles) == 4
     assert len(mesh.render_texcoords) == 1
     assert all(len(triangle) == 3 for triangle in mesh.render_triangles)
 

@@ -147,10 +147,10 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
                     uv_sets.add(set_id); parsed.append((sem,off,sid,set_id))
             if not any(x[0]=="POSITION" for x in parsed): raise ValueError("primitive requires VERTEX input")
             stride=max(offsets,default=-1)+1
-            pnodes=_children(primitive,"p")
-            if not pnodes: raise ValueError("primitive has no p index list")
             if _local(primitive.tag) == "polygons" and _children(primitive, "ph"):
                 raise ValueError("COLLADA polygons with <ph> holes are not supported; triangulate holes before import")
+            pnodes=_children(primitive,"p")
+            if not pnodes: raise ValueError("primitive has no p index list")
             if stride < 1: raise ValueError("primitive input stride must be positive")
             if _local(primitive.tag) == "triangles":
                 raw_text = " ".join(p.text or "" for p in pnodes)
