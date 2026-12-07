@@ -97,6 +97,15 @@ def _append_material_libraries(root, meshes, texture_uris):
             ET.SubElement(diffuse, _tag("color")).text = _numbers(color)
         material = ET.SubElement(materials, _tag("material"), {"id": ids[name], "name": name})
         ET.SubElement(material, _tag("instance_effect"), {"url": "#" + effect_id})
+    # COLLADA 1.4 library order is significant to strict consumers.
+    ordered = ("library_images", "library_effects", "library_materials")
+    geometry_index = next((i for i, child in enumerate(root)
+                           if child.tag == _tag("library_geometries")), len(root))
+    for offset, local_name in enumerate(ordered):
+        element = next((child for child in root if child.tag == _tag(local_name)), None)
+        if element is not None:
+            root.remove(element)
+            root.insert(geometry_index + offset, element)
     return ids
 
 
@@ -108,7 +117,9 @@ def _bind_mesh_material(instance, mesh, material_ids):
     common = ET.SubElement(bind, _tag("technique_common"))
     ET.SubElement(common, _tag("instance_material"), {
         "symbol": name, "target": "#" + material_ids[name],
-        "bind_vertex_input": "",
+    })
+    ET.SubElement(common[-1], _tag("bind_vertex_input"), {
+        "semantic": "CHANNEL0", "input_semantic": "TEXCOORD", "input_set": "0",
     })
 
 
