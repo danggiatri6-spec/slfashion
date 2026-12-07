@@ -29,7 +29,7 @@ def _avatar(*, joint_count=2, inverse_bind=True, instances=1, weight_issues=()):
             ("root-id", "child-id"), IDENTITY, IDENTITY,
         ))
     mesh = ColladaMesh(
-        "body", ((0., 0., 0.),), (), ((0., 0., 0.),), (), (), (),
+        "body", ((0., 0., 0.),), (), ((0., 0., 0.),), (), (), (), (),
         (), 1., "Z_UP",
     )
     skin = ColladaSkin(
