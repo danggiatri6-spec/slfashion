@@ -12,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from core.export.collada_mesh import parse_collada_meshes
+from core.importers.obj import parse_obj_meshes
 from core.export.collada_writer import write_collada_skinned_scene
 from core.avatars import load_builtin_avatar
 from core.rigging.autoweight import auto_weight_mesh
@@ -88,6 +89,8 @@ class SLFashionMVP(tk.Tk):
         ttk.Label(left, text="MVP notes", font=("TkDefaultFont", 10, "bold")).pack(anchor="w", pady=(10, 3))
         ttk.Label(left, text=(
             "• Native Linden head and body meshes are built in\n"
+            "• OBJ geometry/UV and COLLADA import supported\n"
+            "• Texture rendering is not yet enabled in this wireframe MVP\n"
             "• Switch between male and female base shapes\n"
             "• Auto-weights are an initial heuristic\n"
             "• Review deformation before SL upload"
@@ -122,13 +125,20 @@ class SLFashionMVP(tk.Tk):
         self._load_builtin_avatar(profile_id)
 
     def open_garment(self):
-        paths = filedialog.askopenfilenames(filetypes=[("COLLADA", "*.dae"), ("All files", "*.*")])
+        paths = filedialog.askopenfilenames(filetypes=[("3D garments", "*.obj *.dae"), ("Wavefront OBJ", "*.obj"), ("COLLADA", "*.dae"), ("All files", "*.*")])
         if not paths:
             return
         try:
             added = []
             for path in paths:
-                for mesh in parse_collada_meshes(path):
+                source_path = Path(path)
+                if source_path.suffix.lower() == ".obj":
+                    imported_meshes = parse_obj_meshes(source_path)
+                elif source_path.suffix.lower() == ".dae":
+                    imported_meshes = parse_collada_meshes(source_path)
+                else:
+                    raise ValueError(f"Unsupported garment format: {source_path.suffix or '(no extension)'}")
+                for mesh in imported_meshes:
                     positions = mesh.sl_positions
                     render_positions = mesh.sl_render_positions
                     normalized = replace(mesh, geometry_id=f"{Path(path).stem}-{mesh.geometry_id}",

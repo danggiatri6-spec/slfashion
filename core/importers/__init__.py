@@ -1,6 +1,7 @@
 """COLLADA and avatar import entry points."""
 
 from .collada_acceptance import validate_collada_avatar_import
+from .obj import parse_obj_meshes
 from .collada_avatar import (
     ColladaAvatar,
     ColladaSceneInstance,
