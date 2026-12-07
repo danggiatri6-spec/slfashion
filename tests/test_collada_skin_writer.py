@@ -192,7 +192,7 @@ def test_skinned_scene_binds_material_texture_to_controller_instance():
     )
     profile = SkeletonProfile(
         profile_id="test", version="1", label="test",
-        bones=(Bone("mPelvis"),), max_bones_per_mesh=110,
+        bones=(Bone("mPelvis", position=(0., 0., 0.), rotation=(0., 0., 0.), scale=(1., 1., 1.)),), max_bones_per_mesh=110,
     )
     skin = ColladaSkin(
         "cloth-skin", "body", ("mPelvis",),
