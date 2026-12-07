@@ -1,5 +1,6 @@
 """COLLADA and avatar import entry points."""
 
+from .collada_acceptance import validate_collada_avatar_import
 from .collada_avatar import (
     ColladaAvatar,
     ColladaSceneInstance,
@@ -12,4 +13,5 @@ __all__ = [
     "ColladaSceneInstance",
     "ColladaSceneNode",
     "parse_collada_avatar",
+    "validate_collada_avatar_import",
 ]
