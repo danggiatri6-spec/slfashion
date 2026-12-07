@@ -114,12 +114,9 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
         normal_sources={}; uv_sources={}; render_map={}; render_pos=[]; render_norm=[]; render_uv={}
         render_tris=[]; geom_tris=[]; uv_sets=set()
         for child in mesh:
-            if _local(child.tag) in {"lines","linestrips","trifans","tristrips","polygons"}:
+            if _local(child.tag) in {"lines", "linestrips", "trifans", "tristrips"}:
                 raise ValueError(f"Unsupported COLLADA primitive <{_local(child.tag)}>")
-        for child in mesh:
-            if _local(child.tag) in {"lines","linestrips","trifans","tristrips","polygons"}:
-                raise ValueError("Unsupported COLLADA primitive: " + _local(child.tag))
-        for primitive in (e for e in mesh if _local(e.tag) in {"triangles","polylist"}):
+        for primitive in (e for e in mesh if _local(e.tag) in {"triangles", "polylist", "polygons"}):
             parsed=[]; offsets=[]
             for inp in _children(primitive,"input"):
                 sem=inp.get("semantic"); off=int(inp.get("offset","0")); sid=(inp.get("source") or "").lstrip("#")
@@ -150,23 +147,44 @@ def parse_collada_meshes(path: str | Path) -> list[ColladaMesh]:
                     uv_sets.add(set_id); parsed.append((sem,off,sid,set_id))
             if not any(x[0]=="POSITION" for x in parsed): raise ValueError("primitive requires VERTEX input")
             stride=max(offsets,default=-1)+1
-            pnode=next(iter(_children(primitive,"p")),None)
-            if pnode is None: raise ValueError("primitive has no p index list")
-            try: raw=[int(v) for v in (pnode.text or "").split()]
-            except ValueError as exc: raise ValueError("primitive contains invalid indices") from exc
-            if stride<1 or len(raw)%stride: raise ValueError("primitive index count is not divisible by input stride")
-            rows=[raw[i:i+stride] for i in range(0,len(raw),stride)]
-            if _local(primitive.tag)=="triangles":
+            pnodes=_children(primitive,"p")
+            if not pnodes: raise ValueError("primitive has no p index list")
+            if _local(primitive.tag) == "polygons" and _children(primitive, "ph"):
+                raise ValueError("COLLADA polygons with <ph> holes are not supported; triangulate holes before import")
+            if stride < 1: raise ValueError("primitive input stride must be positive")
+            if _local(primitive.tag) == "triangles":
+                raw_text = " ".join(p.text or "" for p in pnodes)
+                try: raw = [int(v) for v in raw_text.split()]
+                except ValueError as exc: raise ValueError("primitive contains invalid indices") from exc
+                if len(raw) % stride: raise ValueError("primitive index count is not divisible by input stride")
+                rows=[raw[i:i+stride] for i in range(0,len(raw),stride)]
                 count=int(primitive.get("count","-1"))
                 if count<0 or len(rows)!=count*3: raise ValueError("triangles count does not match index data")
                 polys=[rows[i:i+3] for i in range(0,len(rows),3)]
-            else:
+            elif _local(primitive.tag) == "polylist":
+                if len(pnodes) != 1: raise ValueError("polylist must contain exactly one p index list")
+                try: raw=[int(v) for v in (pnodes[0].text or "").split()]
+                except ValueError as exc: raise ValueError("primitive contains invalid indices") from exc
+                if len(raw)%stride: raise ValueError("primitive index count is not divisible by input stride")
+                rows=[raw[i:i+stride] for i in range(0,len(raw),stride)]
                 vnode=next(iter(_children(primitive,"vcount")),None)
                 if vnode is None: raise ValueError("polylist has no vcount")
-                counts=[int(v) for v in (vnode.text or "").split()]
+                try: counts=[int(v) for v in (vnode.text or "").split()]
+                except ValueError as exc: raise ValueError("polylist contains invalid vcount data") from exc
                 if any(n<3 for n in counts) or sum(counts)!=len(rows): raise ValueError("polylist vcount does not match index data")
                 polys=[]; cursor=0
                 for n in counts: polys.append(rows[cursor:cursor+n]); cursor+=n
+            else:
+                polys = []
+                for pnode in pnodes:
+                    try: raw=[int(v) for v in (pnode.text or "").split()]
+                    except ValueError as exc: raise ValueError("polygons primitive contains invalid indices") from exc
+                    if len(raw)%stride: raise ValueError("polygon index count is not divisible by input stride")
+                    rows=[raw[i:i+stride] for i in range(0,len(raw),stride)]
+                    if len(rows)<3: raise ValueError("polygons primitive contains a polygon with fewer than three vertices")
+                    polys.append(rows)
+                declared=int(primitive.get("count", str(len(polys))))
+                if declared != len(polys): raise ValueError("polygons count does not match its p elements")
             poff=next(off for sem,off,_,_ in parsed if sem=="POSITION")
             for poly in polys:
                 pidx=[r[poff] for r in poly]
