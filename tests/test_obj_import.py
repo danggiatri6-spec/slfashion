@@ -44,3 +44,32 @@ def test_obj_rejects_xml_and_invalid_face_index_with_clear_error(tmp_path: Path)
     path.write_text("v 0 0 0\nf 1 2 9\n", encoding="utf-8")
     with pytest.raises(ValueError, match="out of range"):
         parse_obj_meshes(path)
+
+
+def test_obj_import_reads_mtl_diffuse_color_and_texture(tmp_path: Path):
+    texture = tmp_path / "fabric.png"
+    texture.write_bytes(b"fake-image-data")
+    (tmp_path / "shirt.mtl").write_text(
+        "newmtl Cotton\nKd 0.2 0.4 0.6\nd 0.8\nmap_Kd fabric.png\n",
+        encoding="utf-8",
+    )
+    path = tmp_path / "shirt.obj"
+    path.write_text(
+        "mtllib shirt.mtl\no Body\n"
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\n"
+        "vt 0 0\nvt 1 0\nvt 0 1\n"
+        "usemtl Cotton\nf 1/1 2/2 3/3\n",
+        encoding="utf-8",
+    )
+    mesh = parse_obj_meshes(path)[0]
+    assert mesh.material_name == "Cotton"
+    assert mesh.material_diffuse_color == (0.2, 0.4, 0.6, 0.8)
+    assert Path(mesh.material_diffuse_texture) == texture.resolve()
+
+
+def test_obj_import_rejects_missing_mtl_texture(tmp_path: Path):
+    (tmp_path / "bad.mtl").write_text("newmtl Cloth\nmap_Kd missing.png\n", encoding="utf-8")
+    path = tmp_path / "bad.obj"
+    path.write_text("mtllib bad.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl Cloth\nf 1 2 3\n", encoding="utf-8")
+    with pytest.raises(FileNotFoundError, match="diffuse texture not found"):
+        parse_obj_meshes(path)

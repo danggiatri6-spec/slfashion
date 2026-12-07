@@ -19,6 +19,9 @@ class ColladaMesh:
     render_texcoords: tuple[tuple[int, tuple[tuple[float, ...] | None, ...]], ...]
     unit_meter: float
     up_axis: str
+    material_name: str | None = None
+    material_diffuse_color: tuple[float, float, float, float] = (1.0, 1.0, 1.0, 1.0)
+    material_diffuse_texture: str | None = None
 
     @property
     def sl_positions(self) -> tuple[tuple[float, float, float], ...]:

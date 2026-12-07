@@ -20,6 +20,7 @@ from core.export.collada_skin import ColladaSkin
 from core.skeleton import load_profile
 from core.preview.camera import project_wireframe
 from core.resources import resource_path
+from core.materials import GarmentMaterial, TextureMap, export_material_bundle
 
 
 PROFILE_PATH = resource_path("templates/skeletons/sl-bento.json")
@@ -278,6 +279,21 @@ class SLFashionMVP(tk.Tk):
                 normalized.append(replace(skin, joints=names))
             write_collada_skinned_scene(path, self.garments, normalized, self.profile,
                                         unit_meter=1.0, up_axis="Z_UP")
+            material_records = {}
+            for mesh in self.garments:
+                if not mesh.material_name:
+                    continue
+                textures = ()
+                if mesh.material_diffuse_texture:
+                    textures = (TextureMap("base_color", mesh.material_diffuse_texture, uv_set=0),)
+                material_records.setdefault(mesh.material_name, GarmentMaterial(
+                    name=mesh.material_name, textures=textures,
+                    base_color_factor=mesh.material_diffuse_color,
+                ))
+            if material_records:
+                bundle_path = Path(path).with_suffix("").with_name(Path(path).stem + "_materials")
+                export_material_bundle(material_records.values(), bundle_path)
+                self.status.set(f"Exported skinned meshes and {len(material_records)} material(s): {path}")
             self.status.set(f"Exported {len(self.garments)} skinned mesh(es): {path}")
             messagebox.showinfo("Export complete",
                 "COLLADA skinned scene exported. Auto-weights are a starting point; "
