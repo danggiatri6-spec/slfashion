@@ -1,0 +1,47 @@
+name: Build Windows MVP
+
+on:
+  push:
+    branches:
+      - feat/sl-rag-phase1
+    paths:
+      - "core/**"
+      - "scripts/**"
+      - "templates/**"
+      - "pyproject.toml"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install application and packager
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install pyinstaller
+      - name: Build standalone Windows application
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --name SLFashion --add-data "templates/skeletons/sl-bento.json;templates/skeletons" scripts/slfashion_mvp.py
+          if (-not (Test-Path "dist/SLFashion/SLFashion.exe")) {
+            throw "PyInstaller did not produce dist/SLFashion/SLFashion.exe"
+          }
+          Compress-Archive -Path "dist/SLFashion/*" -DestinationPath "dist/SLFashion-windows.zip" -Force
+      - name: Upload Windows MVP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SLFashion-Windows-MVP
+          path: dist/SLFashion-windows.zip
+          if-no-files-found: error
+          retention-days: 14
