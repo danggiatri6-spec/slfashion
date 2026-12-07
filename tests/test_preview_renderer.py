@@ -29,16 +29,16 @@ def test_obj_mtl_texture_is_visible_in_rendered_preview(tmp_path):
     texture_path = tmp_path / "fabric.png"
     Image.new("RGBA", (8, 8), (240, 12, 24, 255)).save(texture_path)
     (tmp_path / "fabric.mtl").write_text(
-        "newmtl Fabric\\nKd 1 1 1\\nmap_Kd fabric.png\\n",
+        "newmtl Fabric\nKd 1 1 1\nmap_Kd fabric.png\n",
         encoding="utf-8",
     )
     obj_path = tmp_path / "shirt.obj"
     obj_path.write_text(
-        "mtllib fabric.mtl\\n"
-        "o Shirt\\n"
-        "v 0 0 0\\nv 1 0 0\\nv 0 1 0\\n"
-        "vt 0 0\\nvt 1 0\\nvt 0 1\\n"
-        "usemtl Fabric\\nf 1/1 2/2 3/3\\n",
+        "mtllib fabric.mtl\n"
+        "o Shirt\n"
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\n"
+        "vt 0 0\nvt 1 0\nvt 0 1\n"
+        "usemtl Fabric\nf 1/1 2/2 3/3\n",
         encoding="utf-8",
     )
 
